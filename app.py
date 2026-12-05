@@ -1,529 +1,254 @@
-
-import streamlit as st
-import pandas as pd
-from PIL import Image, ImageDraw, ImageFont
-from ultralytics import YOLO
-from huggingface_hub import hf_hub_download
-from collections import Counter
+import io
 from datetime import datetime
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+import cv2
+import numpy as np
+import pandas as pd
+import streamlit as st
+from PIL import Image
+from ultralytics import YOLO
 
-st.set_page_config(
-    page_title="OceanTrace AI",
-    page_icon="🌊",
-    layout="wide"
+st.set_page_config(page_title="OceanTrace AI", page_icon="🌊", layout="centered")
+
+# ---------- Theme (matches the OceanTrace dashboard) ----------
+st.markdown(
+    """
+    <style>
+    .stApp { background: #05090b; color: #e5eef0; }
+    .block-container { max-width: 480px; padding-top: 1.5rem; }
+    header[data-testid="stHeader"] { background: transparent; }
+    #MainMenu, footer { visibility: hidden; }
+
+    .hero { background: linear-gradient(135deg,#0b3a4f,#0c4a63); border: 1px solid #14566f;
+            border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+    .hero-top { display:flex; justify-content:space-between; align-items:center; }
+    .hero h2 { margin:0; font-size:1.05rem; color:#fff; }
+    .hero p  { margin:10px 0 0; font-size:.72rem; color:#9fd3e6; }
+
+    .badge { font-size:.62rem; padding:2px 8px; border-radius:6px; font-weight:600; }
+    .b-green  { background:#0d3b24; color:#3ddc84; border:1px solid #14633b; }
+    .b-orange { background:#3b1a0b; color:#ff8a3d; border:1px solid #7a3510; }
+
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; }
+    .stat { background:#08141a; border:1px solid #0f2630; border-radius:10px; padding:12px 14px; }
+    .stat .l { font-size:.65rem; color:#8aa4ad; }
+    .stat .v { font-size:1.45rem; font-weight:700; color:#fff; margin-top:4px; }
+
+    .h { font-size:.8rem; font-weight:700; margin:16px 0 8px; color:#f1f7f8; }
+
+    .card { background:#071217; border:1px solid #17313c; border-radius:12px; padding:12px; }
+    .card .t { font-size:.82rem; font-weight:700; margin:10px 0 4px; }
+    .card .s { font-size:.62rem; color:#8aa4ad; margin-bottom:8px; }
+
+    .row { display:flex; justify-content:space-between; align-items:center;
+           padding:9px 2px; font-size:.78rem; border-bottom:1px solid #0f2027; }
+    .row small { color:#7f9aa3; margin-left:6px; }
+
+    .report { background:#071217; border:1px solid #0f2630; border-radius:12px;
+              padding:14px 16px; margin-top:10px; }
+    .report h4 { margin:0 0 8px; font-size:.82rem; }
+    .report ul { margin:0; padding-left:20px; }
+    .report li { font-size:.76rem; margin:8px 0; }
+    .report li span { display:block; font-size:.68rem; color:#8aa4ad; font-weight:400; }
+    .note { font-size:.64rem; color:#8aa4ad; margin-top:14px; }
+    [data-testid="stFileUploader"] section { background:#071217; border:1px dashed #1c4252; }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-MODEL_REPO = "FathomNet/trash-detector"
-MODEL_FILE = "trash_mbari_09072023_640imgsz_50epochs_yolov8.pt"
-
-# --------------------------------------------------
-# LOAD MODEL
-# --------------------------------------------------
-
-@st.cache_resource
-def load_model():
-    model_path = hf_hub_download(
-        repo_id=MODEL_REPO,
-        filename=MODEL_FILE,
-        repo_type="model"
-    )
-    return YOLO(model_path)
-
-
-# --------------------------------------------------
-# DETECTION CATEGORY INFORMATION
-# --------------------------------------------------
-
-CATEGORY_INFO = {
-    "plastic": {
-        "category": "Plastic waste",
-        "possible_source": "Possible improper disposal of plastic materials or waste entering the ocean.",
-        "risk": "Marine animals may mistake plastic for food. Plastic waste can also remain in the environment for a long time.",
-        "action": "Remove visible plastic safely, improve waste collection, and reduce single-use plastic."
-    },
-    "bottle": {
-        "category": "Plastic or glass container",
-        "possible_source": "Possible discarded beverage or household containers.",
-        "risk": "Containers can contribute to marine litter and may create ingestion or entanglement hazards.",
-        "action": "Collect and dispose of containers responsibly. Improve recycling and coastal waste collection."
-    },
-    "bag": {
-        "category": "Plastic bag",
-        "possible_source": "Possible plastic bag disposal or waste transported from coastal areas.",
-        "risk": "Plastic bags can be mistaken for food by marine animals and may cause entanglement.",
-        "action": "Remove the bag safely and reduce plastic bag usage."
-    },
-    "net": {
-        "category": "Fishing net",
-        "possible_source": "Possible abandoned, lost, or discarded fishing equipment.",
-        "risk": "Lost fishing nets can trap marine animals and damage underwater habitats.",
-        "action": "Arrange safe removal by trained personnel and encourage responsible fishing gear management."
-    },
-    "fishing": {
-        "category": "Fishing equipment",
-        "possible_source": "Possible fishing-related waste or lost fishing equipment.",
-        "risk": "Fishing equipment may cause entanglement and physical damage to marine life.",
-        "action": "Inspect and safely remove the equipment. Promote responsible fishing practices."
-    },
-    "rope": {
-        "category": "Rope or cord",
-        "possible_source": "Possible discarded rope or marine equipment.",
-        "risk": "Rope can entangle fish, turtles, and other marine organisms.",
-        "action": "Arrange safe removal and prevent ropes from being discarded into the sea."
-    },
-    "can": {
-        "category": "Metal container",
-        "possible_source": "Possible discarded beverage or food containers.",
-        "risk": "Discarded containers can contribute to marine litter and may damage habitats.",
-        "action": "Collect and recycle containers using appropriate waste-management facilities."
-    },
-    "cup": {
-        "category": "Disposable cup",
-        "possible_source": "Possible discarded food-service or beverage packaging.",
-        "risk": "Disposable items can contribute to marine debris and may be encountered by marine animals.",
-        "action": "Collect the item and encourage reusable alternatives."
-    },
-    "metal": {
-        "category": "Metal waste",
-        "possible_source": "Possible discarded metal objects or equipment.",
-        "risk": "Metal debris can damage habitats and may create hazards for marine organisms.",
-        "action": "Arrange safe collection and appropriate recycling or disposal."
-    },
-    "cloth": {
-        "category": "Fabric waste",
-        "possible_source": "Possible discarded fabric or textile material.",
-        "risk": "Fabric debris can become part of marine litter and may interact with marine organisms.",
-        "action": "Remove the material safely and prevent textile waste from entering waterways."
-    },
-    "rubber": {
-        "category": "Rubber waste",
-        "possible_source": "Possible discarded rubber products or equipment.",
-        "risk": "Rubber debris can persist in the environment and contribute to marine litter.",
-        "action": "Collect and dispose of the material through appropriate waste-management facilities."
-    }
-}
-
-
-# --------------------------------------------------
-# IDENTIFY POLLUTION CATEGORY FROM MODEL LABEL
-# --------------------------------------------------
-
-def get_category_info(label):
-
-    label = label.lower().replace("_", " ").replace("-", " ")
-
-    for keyword, information in CATEGORY_INFO.items():
-        if keyword in label:
-            return information
-
-    return {
-        "category": label.title(),
-        "possible_source": "The detector identified this object, but its specific pollution source is not confirmed.",
-        "risk": "The detected object may contribute to marine debris. Its actual environmental impact requires further inspection.",
-        "action": "Inspect the object and arrange safe removal if it is confirmed to be waste."
-    }
-
-
-# --------------------------------------------------
-# DRAW DETECTION BOXES
-# --------------------------------------------------
-
-def draw_boxes(image, detections):
-
-    output = image.copy()
-    draw = ImageDraw.Draw(output)
-
-    try:
-        font = ImageFont.truetype("arial.ttf", 18)
-    except:
-        font = ImageFont.load_default()
-
-    for detection in detections:
-
-        x1, y1, x2, y2 = detection["box"]
-
-        label = detection["label"]
-        confidence = detection["confidence"]
-
-        draw.rectangle(
-            [x1, y1, x2, y2],
-            outline="red",
-            width=4
-        )
-
-        text = f"{label} {confidence:.2f}"
-
-        draw.text(
-            (x1, max(0, y1 - 22)),
-            text,
-            fill="red",
-            font=font
-        )
-
-    return output
-
-
-# --------------------------------------------------
-# GENERATE IMAGE-DEPENDENT REPORT
-# --------------------------------------------------
-
-def build_report(detections, image_name, image_size):
-
-    width, height = image_size
-    total_image_area = width * height
-
-    report = []
-
-    report.append("# 🌊 OceanTrace AI - Image Analysis Report")
-    report.append(f"**Image:** {image_name}")
-    report.append(f"**Analysis date:** {datetime.now().strftime('%d-%m-%Y %H:%M:%S')}")
-    report.append("---")
-
-    # No target objects detected
-    if len(detections) == 0:
-
-        report.append("## 🔍 Detection Result")
-        report.append(
-            "No target pollution objects were detected above the selected confidence threshold."
-        )
-
-        report.append("## 🌱 Environmental Interpretation")
-        report.append(
-            "The uploaded image appears visually clear to the detector with respect to "
-            "the object categories it can recognize."
-        )
-
-        report.append("## ✅ Recommended Actions")
-        report.append(
-            "- Continue regular underwater monitoring."
-        )
-        report.append(
-            "- Prevent waste from entering rivers and coastal areas."
-        )
-        report.append(
-            "- Maintain responsible waste disposal and recycling practices."
-        )
-
-        report.append("## ⚠️ Important Limitation")
-        report.append(
-            "No detection does not prove that the water is chemically clean or safe. "
-            "The model cannot confirm invisible microplastics, dissolved pollutants, "
-            "bacteria, or water quality."
-        )
-
-        return "\n\n".join(report)
-
-    # Calculate actual detection statistics
-    labels = [item["label"] for item in detections]
-    counts = Counter(labels)
-
-    average_confidence = sum(
-        item["confidence"] for item in detections
-    ) / len(detections)
-
-    total_box_area = 0
-
-    for item in detections:
-
-        x1, y1, x2, y2 = item["box"]
-
-        box_area = max(0, x2 - x1) * max(0, y2 - y1)
-
-        total_box_area += box_area
-
-    coverage = min(
-        100,
-        (total_box_area / total_image_area) * 100
-    )
-
-    # Detection summary
-    report.append("## 🔍 Detection Summary")
-    report.append(f"- **Detected objects:** {len(detections)}")
-    report.append(f"- **Unique object types:** {len(counts)}")
-    report.append(f"- **Average confidence:** {average_confidence:.2%}")
-    report.append(f"- **Approximate detected image coverage:** {coverage:.2f}%")
-
-    report.append("### Detected Object Counts")
-
-    for label, count in counts.most_common():
-
-        report.append(f"- **{label.title()}:** {count}")
-
-    # Dominant detected object
-    dominant_label, dominant_count = counts.most_common(1)[0]
-
-    report.append("---")
-    report.append("## 🧠 Image-Specific Environmental Interpretation")
-
-    report.append(
-        f"The most frequently detected object in this image is "
-        f"**{dominant_label.title()}**, with {dominant_count} detection(s)."
-    )
-
-    # Build report for each actual detected class
-    report.append("## 📋 Category-wise Analysis")
-
-    for label, count in counts.most_common():
-
-        information = get_category_info(label)
-
-        report.append(f"### {information['category']}")
-
-        report.append(f"- **Detected quantity:** {count}")
-
-        report.append(
-            f"- **Possible source:** {information['possible_source']}"
-        )
-
-        report.append(
-            f"- **Potential environmental risk:** {information['risk']}"
-        )
-
-        report.append(
-            f"- **Recommended action:** {information['action']}"
-        )
-
-    # Image-based detection level
-    report.append("---")
-    report.append("## 📊 Detection Observation")
-
-    if len(detections) >= 10 or coverage >= 15:
-
-        report.append(
-            "**Higher detected-object presence:** This image contains a relatively "
-            "large number of detections or a larger detected image area. "
-            "Further inspection and cleanup assessment may be useful."
-        )
-
-    elif len(detections) >= 4 or coverage >= 5:
-
-        report.append(
-            "**Moderate detected-object presence:** Several objects or a noticeable "
-            "detected area were identified. Review the image and assess safe removal."
-        )
-
+# ---------- Pollution knowledge base ----------
+KB = [
+    (("plastic", "bottle", "bag", "cup", "wrapper", "container"),
+     "Single-use plastic waste from shorelines, tourism and urban runoff",
+     "Microplastic formation, ingestion by marine life, coral smothering",
+     "Organise shoreline and reef cleanups; reduce single-use plastic upstream"),
+    (("net", "rope", "fishing", "line", "trap"),
+     "Abandoned, lost or discarded fishing gear (ghost gear)",
+     "Entanglement of turtles, fish and mammals; continued ghost fishing",
+     "Safely remove gear with trained divers; promote gear-marking schemes"),
+    (("can", "metal", "tin", "barrel", "drum"),
+     "Dumped household or industrial metal waste",
+     "Chemical leaching and habitat damage on the seabed",
+     "Recover and recycle; inspect for hazardous contents before removal"),
+    (("glass",),
+     "Discarded glass bottles and debris",
+     "Injury risk to wildlife and divers; long-lasting seabed debris",
+     "Manual removal during dives; strengthen deposit-return programmes"),
+    (("tire", "tyre", "rubber"),
+     "Dumped tyres and vehicle waste",
+     "Toxic leachate and habitat disturbance",
+     "Coordinate heavy-item recovery with port or coastal authorities"),
+    (("cloth", "textile", "fabric", "shoe"),
+     "Textile and clothing waste entering via drainage or dumping",
+     "Synthetic fibre release and entanglement",
+     "Remove debris; support textile recycling and waste-management campaigns"),
+]
+DEFAULT_KB = ("Unclassified debris of unknown origin",
+              "Possible habitat disturbance and harm to marine life",
+              "Verify manually and log the location for follow-up")
+
+
+def lookup(name: str):
+    n = name.lower()
+    for keys, src, risk, act in KB:
+        if any(k in n for k in keys):
+            return src, risk, act
+    return DEFAULT_KB
+
+
+# ---------- Model ----------
+@st.cache_resource(show_spinner="Loading model...")
+def load_model(name, repo="", fname="", weights_bytes=None):
+    if weights_bytes:
+        with open("uploaded_weights.pt", "wb") as f:
+            f.write(weights_bytes)
+        return YOLO("uploaded_weights.pt")
+    if repo and fname:
+        from huggingface_hub import hf_hub_download
+        return YOLO(hf_hub_download(repo_id=repo, filename=fname))
+    return YOLO(name)
+
+
+def detect(model, image, conf, iou):
+    res = model.predict(np.array(image.convert("RGB")), conf=conf, iou=iou, verbose=False)[0]
+    annotated = cv2.cvtColor(res.plot(), cv2.COLOR_BGR2RGB)
+    rows = [{"class": res.names[int(b.cls[0])], "confidence": float(b.conf[0])} for b in res.boxes]
+    return annotated, pd.DataFrame(rows, columns=["class", "confidence"])
+
+
+# ---------- Session stats ----------
+S = st.session_state
+S.setdefault("images", 0)
+S.setdefault("objects", 0)
+S.setdefault("classes", set())
+S.setdefault("conf_sum", 0.0)
+S.setdefault("last_key", None)
+
+with st.sidebar:
+    st.header("⚙️ Settings")
+    weights = st.file_uploader("Custom weights (.pt)", type=["pt"])
+    model_name = st.text_input("Model name / path", "yolov8n.pt")
+    with st.expander("Load from Hugging Face"):
+        hf_repo = st.text_input("Repo ID")
+        hf_file = st.text_input("Filename")
+    conf = st.slider("Confidence threshold", 0.05, 0.95, 0.25, 0.05)
+    iou = st.slider("IoU threshold", 0.1, 0.95, 0.45, 0.05)
+    if st.button("Reset statistics"):
+        S.images, S.objects, S.classes, S.conf_sum, S.last_key = 0, 0, set(), 0.0, None
+        st.rerun()
+
+# ---------- Header ----------
+st.markdown(
+    """<div class="hero">
+      <div class="hero-top"><h2>🌊 OceanTrace AI</h2><span class="badge b-green">AI Dashboard</span></div>
+      <p>Marine Pollution Detection &amp; Intelligence</p></div>""",
+    unsafe_allow_html=True,
+)
+
+# ---------- Upload + inference ----------
+st.markdown('<div class="h">Image Analysis</div>', unsafe_allow_html=True)
+upload = st.file_uploader("Upload underwater image", type=["jpg", "jpeg", "png", "webp", "bmp"],
+                          label_visibility="collapsed")
+
+annotated, df = None, pd.DataFrame(columns=["class", "confidence"])
+if upload:
+    image = Image.open(upload)
+    model = load_model(model_name, hf_repo, hf_file, weights.getvalue() if weights else None)
+    with st.spinner("Analysing image..."):
+        annotated, df = detect(model, image, conf, iou)
+    key = (upload.name, upload.size, conf, iou)
+    if key != S.last_key:  # count each analysis once, not on every rerun
+        S.last_key = key
+        S.images += 1
+        S.objects += len(df)
+        S.classes |= set(df["class"])
+        S.conf_sum += float(df["confidence"].sum())
+
+avg_conf = f"{S.conf_sum / S.objects:.0%}" if S.objects else "–"
+
+# ---------- Stat tiles ----------
+st.markdown(
+    f"""<div class="grid">
+    <div class="stat"><div class="l">Images Analyzed</div><div class="v">{S.images}</div></div>
+    <div class="stat"><div class="l">Objects Detected</div><div class="v">{S.objects}</div></div>
+    <div class="stat"><div class="l">Pollution Categories</div><div class="v">{len(S.classes)}</div></div>
+    <div class="stat"><div class="l">Average Confidence</div><div class="v">{avg_conf}</div></div></div>""",
+    unsafe_allow_html=True,
+)
+
+# ---------- Image card ----------
+with st.container(border=True):
+    if annotated is not None:
+        st.image(annotated, use_container_width=True)
+        badge = '<span class="badge b-green">Live result</span>'
     else:
-
-        report.append(
-            "**Lower detected-object presence:** A small number of target objects "
-            "were identified. Individual inspection and monitoring are recommended."
-        )
-
-    report.append("---")
-    report.append("## ⚠️ Important Limitation")
-
-    report.append(
-        "This report is generated from the object labels, counts, confidence scores, "
-        "and bounding boxes detected by the model in this image. Possible sources and "
-        "risks are general interpretations, not confirmed causes."
-    )
-
-    report.append(
-        "The model cannot determine chemical water quality, identify invisible "
-        "microplastics, or prove that an area is environmentally safe."
-    )
-
-    return "\n\n".join(report)
-
-
-# --------------------------------------------------
-# MAIN APPLICATION
-# --------------------------------------------------
-
-st.title("🌊 OceanTrace AI")
-st.subheader("Marine Pollution Detection and Intelligence Assistant")
-
-st.write(
-    "Upload an underwater image to detect visible marine debris, "
-    "visualize detected objects, and generate an image-dependent report."
-)
-
-st.divider()
-
-# Sidebar
-st.sidebar.title("⚙️ Detection Settings")
-
-confidence_threshold = st.sidebar.slider(
-    "Confidence Threshold",
-    min_value=0.10,
-    max_value=0.90,
-    value=0.35,
-    step=0.05
-)
-
-st.sidebar.info(
-    "Higher confidence values reduce low-confidence detections."
-)
-
-# Upload image
-uploaded_file = st.file_uploader(
-    "Upload an underwater image",
-    type=["jpg", "jpeg", "png"]
-)
-
-if uploaded_file is not None:
-
-    image = Image.open(uploaded_file).convert("RGB")
-
-    st.subheader("📷 Uploaded Image")
-
-    st.image(
-        image,
-        caption="Original Underwater Image",
-        use_container_width=True
-    )
-
-    if st.button("🔍 Analyze Image", type="primary"):
-
-        try:
-
-            with st.spinner("Loading AI model and analyzing image..."):
-
-                model = load_model()
-
-                results = model.predict(
-                    source=image,
-                    conf=confidence_threshold,
-                    verbose=False
-                )
-
-                result = results[0]
-
-                detections = []
-
-                # Extract actual model detections
-                if result.boxes is not None:
-
-                    for box in result.boxes:
-
-                        class_id = int(box.cls[0].item())
-
-                        confidence = float(box.conf[0].item())
-
-                        label = result.names[class_id]
-
-                        coordinates = box.xyxy[0].tolist()
-
-                        detections.append({
-                            "label": str(label),
-                            "confidence": confidence,
-                            "box": coordinates
-                        })
-
-                # Draw boxes
-                annotated_image = draw_boxes(
-                    image,
-                    detections
-                )
-
-                # Generate report from this image's detections
-                report = build_report(
-                    detections,
-                    uploaded_file.name,
-                    image.size
-                )
-
-                # Save results in session state
-                st.session_state["oceantrace_image"] = annotated_image
-                st.session_state["oceantrace_detections"] = detections
-                st.session_state["oceantrace_report"] = report
-                st.session_state["oceantrace_name"] = uploaded_file.name
-
-        except Exception as error:
-
-            st.error("Could not analyze the image.")
-
-            st.exception(error)
-
-
-# --------------------------------------------------
-# DISPLAY RESULTS
-# --------------------------------------------------
-
-if "oceantrace_report" in st.session_state:
-
-    detections = st.session_state["oceantrace_detections"]
-
-    st.divider()
-
-    st.header("📊 Image Analysis Results")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Detected Objects",
-        len(detections)
-    )
-
-    col2.metric(
-        "Unique Classes",
-        len(set(item["label"] for item in detections))
-    )
-
-    if detections:
-
-        average_confidence = sum(
-            item["confidence"] for item in detections
-        ) / len(detections)
-
-        col3.metric(
-            "Average Confidence",
-            f"{average_confidence:.2%}"
-        )
-
-    else:
-
-        col3.metric(
-            "Average Confidence",
-            "N/A"
-        )
-
-    # Annotated image
-    st.subheader("🎯 Detected Pollution Objects")
-
-    st.image(
-        st.session_state["oceantrace_image"],
-        caption="Red boxes indicate model detections",
-        use_container_width=True
-    )
-
-    # Detection table
-    if detections:
-
-        st.subheader("📋 Detection Details")
-
-        detection_table = pd.DataFrame([
-            {
-                "Object": item["label"],
-                "Confidence": round(item["confidence"], 4)
-            }
-            for item in detections
-        ])
-
-        st.dataframe(
-            detection_table,
-            use_container_width=True,
-            hide_index=True
-        )
-
-    # Dynamic report
-    st.divider()
-
-    st.header("📝 Automatically Generated Report")
-
+        st.info("Upload an underwater image to start the analysis.")
+        badge = '<span class="badge b-green">Example preview only</span>'
     st.markdown(
-        st.session_state["oceantrace_report"]
+        f"""<div class="t" style="font-weight:700;font-size:.82rem">Upload underwater image</div>
+        <div class="s" style="font-size:.62rem;color:#8aa4ad;margin:4px 0 8px">
+        AI detection · Bounding boxes · Object classification</div>{badge}""",
+        unsafe_allow_html=True,
     )
 
-    st.divider()
-
-    st.caption(
-        "OceanTrace AI | AI-assisted visual marine debris analysis"
+# ---------- Detection & Report ----------
+st.markdown('<div class="h">Detection &amp; Report</div>', unsafe_allow_html=True)
+if df.empty:
+    st.markdown('<div class="row"><span>No pollution objects detected</span></div>', unsafe_allow_html=True)
+else:
+    summary = (df.groupby("class")["confidence"].agg(["count", "mean"])
+                 .sort_values("count", ascending=False).reset_index())
+    rows = "".join(
+        f'<div class="row"><span>{r["class"].replace("_", " ").title()}'
+        f'<small>×{int(r["count"])} · {r["mean"]:.0%}</small></span>'
+        f'<span class="badge b-orange">Detected</span></div>'
+        for _, r in summary.iterrows()
     )
+    st.markdown(rows, unsafe_allow_html=True)
+
+# ---------- Environmental Intelligence Report ----------
+if df.empty:
+    items = [("Detected object summary", "Nothing detected at the current confidence threshold."),
+             ("Possible pollution sources", "Not available."),
+             ("Environmental risks", "Not available."),
+             ("Recommended actions", "Lower the threshold or try a clearer image.")]
+    report_txt = "No pollution detected."
+else:
+    names = [n.replace("_", " ") for n in summary["class"]]
+    objs = "; ".join(f'{int(r["count"])} {r["class"].replace("_", " ")}' for _, r in summary.iterrows())
+    kb = [lookup(n) for n in summary["class"]]
+    items = [
+        ("Detected object summary", f"{len(df)} object(s) across {len(names)} categories: {objs}."),
+        ("Possible pollution sources", " | ".join(dict.fromkeys(k[0] for k in kb))),
+        ("Environmental risks", " | ".join(dict.fromkeys(k[1] for k in kb))),
+        ("Recommended actions", " | ".join(dict.fromkeys(k[2] for k in kb))),
+    ]
+    report_txt = "\n\n".join(f"{t}\n{d}" for t, d in items)
+
+lis = "".join(f"<li><b>{t}</b><span>{d}</span></li>" for t, d in items)
+st.markdown(
+    f'<div class="report"><h4>Environmental Intelligence Report</h4><ul>{lis}</ul></div>',
+    unsafe_allow_html=True,
+)
+
+# ---------- Downloads ----------
+if annotated is not None:
+    c1, c2 = st.columns(2)
+    full = f"OceanTrace AI Report - {datetime.now():%d %b %Y %H:%M}\n\n{report_txt}"
+    c1.download_button("⬇️ Report (.txt)", full.encode(), "oceantrace_report.txt", use_container_width=True)
+    buf = io.BytesIO()
+    Image.fromarray(annotated).save(buf, format="PNG")
+    c2.download_button("⬇️ Image (.png)", buf.getvalue(), "oceantrace_annotated.png", use_container_width=True)
+
+st.markdown(
+    '<div class="note">Figures reflect model results for images analysed in this session.</div>',
+    unsafe_allow_html=True,
+)
+
+
+
+        )
 
  
 
