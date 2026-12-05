@@ -259,7 +259,7 @@ NOTE = '<div class="note">Figures reflect model results for images analysed in t
 st.markdown(NOTE, unsafe_allow_html=True)
 
 
-        )
+
 
  
 
