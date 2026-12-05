@@ -10,45 +10,45 @@ from ultralytics import YOLO
 
 st.set_page_config(page_title="OceanTrace AI", page_icon="🌊", layout="centered")
 
-# ---------- Theme (matches the OceanTrace dashboard) ----------
+# ---------- Theme (white background, red accents) ----------
 CSS = """
 <style>
-.stApp { background: #05090b; color: #e5eef0; }
+.stApp { background: #ffffff; color: #1f2937; }
 .block-container { max-width: 480px; padding-top: 1.5rem; }
 header[data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer { visibility: hidden; }
 
-.hero { background: linear-gradient(135deg,#0b3a4f,#0c4a63); border: 1px solid #14566f;
+.hero { background: linear-gradient(135deg,#b91c1c,#ef4444); border: 1px solid #dc2626;
         border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
 .hero-top { display:flex; justify-content:space-between; align-items:center; }
-.hero h2 { margin:0; font-size:1.05rem; color:#fff; }
-.hero p  { margin:10px 0 0; font-size:.72rem; color:#9fd3e6; }
+.hero h2 { margin:0; font-size:1.05rem; color:#ffffff; }
+.hero p  { margin:10px 0 0; font-size:.72rem; color:#fee2e2; }
 
 .badge { font-size:.62rem; padding:2px 8px; border-radius:6px; font-weight:600; }
-.b-green  { background:#0d3b24; color:#3ddc84; border:1px solid #14633b; }
-.b-orange { background:#3b1a0b; color:#ff8a3d; border:1px solid #7a3510; }
+.b-green  { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+.b-orange { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
 
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; }
-.stat { background:#08141a; border:1px solid #0f2630; border-radius:10px; padding:12px 14px; }
-.stat .l { font-size:.65rem; color:#8aa4ad; }
-.stat .v { font-size:1.45rem; font-weight:700; color:#fff; margin-top:4px; }
+.stat { background:#fff5f5; border:1px solid #fecaca; border-radius:10px; padding:12px 14px; }
+.stat .l { font-size:.65rem; color:#6b7280; }
+.stat .v { font-size:1.45rem; font-weight:700; color:#b91c1c; margin-top:4px; }
 
-.h { font-size:.8rem; font-weight:700; margin:16px 0 8px; color:#f1f7f8; }
+.h { font-size:.8rem; font-weight:700; margin:16px 0 8px; color:#111827; }
 
 .row { display:flex; justify-content:space-between; align-items:center;
-       padding:9px 2px; font-size:.78rem; border-bottom:1px solid #0f2027; }
-.row small { color:#7f9aa3; margin-left:6px; }
+       padding:9px 2px; font-size:.78rem; border-bottom:1px solid #fee2e2; color:#1f2937; }
+.row small { color:#6b7280; margin-left:6px; }
 
-.report { background:#071217; border:1px solid #0f2630; border-radius:12px;
+.report { background:#fff5f5; border:1px solid #fecaca; border-radius:12px;
           padding:14px 16px; margin-top:10px; }
-.report h4 { margin:0 0 8px; font-size:.82rem; }
+.report h4 { margin:0 0 8px; font-size:.82rem; color:#b91c1c; }
 .report ul { margin:0; padding-left:20px; }
-.report li { font-size:.76rem; margin:8px 0; }
-.report li span { display:block; font-size:.68rem; color:#8aa4ad; font-weight:400; }
-.note { font-size:.64rem; color:#8aa4ad; margin-top:14px; }
-.cap-t { font-weight:700; font-size:.82rem; margin-top:8px; }
-.cap-s { font-size:.62rem; color:#8aa4ad; margin:4px 0 8px; }
-[data-testid="stFileUploader"] section { background:#071217; border:1px dashed #1c4252; }
+.report li { font-size:.76rem; margin:8px 0; color:#1f2937; }
+.report li span { display:block; font-size:.68rem; color:#6b7280; font-weight:400; }
+.note { font-size:.64rem; color:#6b7280; margin-top:14px; }
+.cap-t { font-weight:700; font-size:.82rem; margin-top:8px; color:#111827; }
+.cap-s { font-size:.62rem; color:#6b7280; margin:4px 0 8px; }
+[data-testid="stFileUploader"] section { background:#fff5f5; border:1px dashed #f87171; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -257,6 +257,7 @@ if annotated is not None:
 
 NOTE = '<div class="note">Figures reflect model results for images analysed in this session.</div>'
 st.markdown(NOTE, unsafe_allow_html=True)
+
 
 
 
