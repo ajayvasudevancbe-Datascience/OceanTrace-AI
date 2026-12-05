@@ -1,92 +1,47 @@
-# 🌊 OceanTrace AI
+# OceanTrace AI — Streamlit Dashboard
 
-## 📌 Project Overview
+## Features
+- Upload underwater JPG/JPEG/PNG images.
+- Detect marine debris using the FathomNet/MBARI YOLO object detector.
+- Draw red bounding boxes around model detections.
+- Display detected classes and confidence values.
+- Generate an image caption with BLIP and a structured text report with FLAN-T5.
+- Download the report as a TXT file.
 
-OceanTrace AI is a Deep Learning and Generative AI project for underwater image analysis and marine pollution awareness. It combines a CNN image-classification model, BLIP image captioning, and FLAN-T5 text generation to produce preliminary AI-assisted research reports.
+## Setup
 
-The project uses an existing underwater image dataset containing 5,130 images. Images are explored and prepared for model development, then analyzed through image classification, caption generation, report generation, and comparison of two sample images.
+Use Python 3.10 or 3.11 in a virtual environment.
 
-**Note:** The current dataset has only one detected class. Therefore, classification results and pollution-related observations should be treated as preliminary and require human verification.
+```bash
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
 
-## 🎯 Project Objectives
-
-- **Image Classification:** Train a CNN model to classify underwater images.
-- **Image Captioning:** Use BLIP to generate natural-language image descriptions.
-- **Research Report Generation:** Use FLAN-T5 to create structured reports from image captions.
-- **Pollution Awareness:** Examine possible indicators of marine plastic pollution.
-- **Environmental Impact:** Describe potential effects on marine animals and ecosystems.
-- **Prevention Suggestions:** Generate practical recommendations for reducing marine pollution.
-- **Multiple Image Analysis:** Analyze two images and generate separate reports.
-- **Report Comparison:** Compare observations from the generated reports.
-- **Visualization:** Present comparison results using charts.
-- **AI Integration:** Combine CNN, BLIP, and FLAN-T5 in one workflow.
-
-## 🛠️ Technologies Used
-
-- Python
-- TensorFlow / Keras
-- CNN (Deep Learning)
-- BLIP (Image Captioning)
-- FLAN-T5 (Text Generation)
-- Pandas, NumPy
-- Matplotlib
-- Jupyter Notebook
-
-## 🔄 Project Workflow
-
-```text
-Underwater Image Dataset (5,130 images)
-                 |
-                 v
-       Data Loading & Exploration
-                 |
-                 v
-       Image Preprocessing (224x224)
-                 |
-                 v
-       Dataset Split & Label Encoding
-                 |
-                 v
-          CNN Model Training
-                 |
-                 v
-           CNN Evaluation
-                 |
-                 v
-        Select Two Underwater Images
-                 |
-                 v
-        BLIP Image Captioning
-                 |
-                 v
-       FLAN-T5 Report Generation
-                 |
-                 v
-        Compare Both AI Reports
-                 |
-                 v
-       Visualize Comparison Results
-                 |
-                 v
-   Marine Pollution Research Assistance
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-## 📁 Repository Structure
+The first run downloads model weights from Hugging Face. A GPU is recommended;
+CPU inference may be slow.
 
-```text
-OceanTrace-AI/
-├── README.md
-├── notebooks/
-│   └── OceanTrace_AI_An_Intelligent_Marine_Plastic_Pollution_Detection_and_Research_Assistant_(1).ipynb
-└── assets/
-    └── OceanTrace AI Marine Pollution Workflow (3).png
-```
+## Models
+- FathomNet/MBARI marine-trash detector:
+  https://huggingface.co/FathomNet/trash-detector
+- BLIP:
+  https://huggingface.co/Salesforce/blip-image-captioning-base
+- FLAN-T5:
+  https://huggingface.co/google/flan-t5-base
 
-## 📂 Project Files
-
-- **Notebook:** [Open the project notebook](notebooks/OceanTrace_AI_An_Intelligent_Marine_Plastic_Pollution_Detection_and_Research_Assistant_(1).ipynb)
-- **Workflow Diagram:** [View the project workflow](assets/OceanTrace%20AI%20Marine%20Pollution%20Workflow%20(3).png)
-
-## ⚠️ Important Note
-
-AI-generated captions and reports provide preliminary observations, not confirmed pollution detection. Outputs must be reviewed by a human, and the current single-class dataset limits reliable multi-class classification.
+## Important limitations
+- The FathomNet model detects objects; it does not measure water chemistry or certify
+  water as clean or polluted.
+- "No target objects detected" means only that the model did not detect its target
+  classes above the chosen confidence threshold.
+- The model card reports expected distribution shifts from camera, lighting,
+  habitat, and deployment conditions; validate it on OceanTrace AI's own test images.
+- The text report is an AI-assisted draft and must be reviewed by a human.
+- The current implementation uses the pretrained FathomNet detector. Your 5,130-image
+  dataset is not automatically used for training. Bounding-box annotations are needed
+  to fine-tune a detector for your dataset.
