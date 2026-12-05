@@ -1,163 +1,3 @@
-import streamlit as st
-from PIL import Image, ImageDraw, ImageFont
-from ultralytics import YOLO
-from huggingface_hub import hf_hub_download
-import pandas as pd
-from datetime import datetime
-import os
-
-st.set_page_config(
-    page_title="OceanTrace AI | Marine Pollution Intelligence",
-    page_icon="🌊",
-    layout="wide"
-)
-
-st.title("🌊 OceanTrace AI")
-st.caption("Marine Pollution Intelligence Assistant")
-st.write(
-    "Upload an underwater image to inspect visible objects, review detector "
-    "predictions, and generate an on-screen analysis report."
-)
-
-# -------------------- Configuration --------------------
-MODEL_REPO = "FathomNet/trash-detector"
-MODEL_FILE = None  # Set this to the exact .pt filename if the repo needs it.
-POLLUTION_KEYWORDS = (
-    "trash", "plastic", "debris", "waste", "litter", "bottle", "bag", "can"
-)
-
-@st.cache_resource(show_spinner="Loading marine debris detector...")
-def load_detector():
-    """Load the Hugging Face-hosted Ultralytics YOLO model."""
-    if MODEL_FILE:
-        weights_path = hf_hub_download(repo_id=MODEL_REPO, filename=MODEL_FILE)
-        return YOLO(weights_path)
-
-    # Ultralytics can resolve supported Hugging Face model repositories directly.
-    return YOLO(f"hf://{MODEL_REPO}")
-
-def is_pollution_label(label: str) -> bool:
-    label = str(label).lower().replace("_", " ").replace("-", " ")
-    return any(word in label for word in POLLUTION_KEYWORDS)
-
-def draw_boxes(image: Image.Image, detections: list) -> Image.Image:
-    """Draw red boxes using Pillow, avoiding direct OpenCV drawing calls."""
-    result_image = image.copy().convert("RGB")
-    draw = ImageDraw.Draw(result_image)
-    try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 18)
-    except OSError:
-        font = ImageFont.load_default()
-
-    for item in detections:
-        x1, y1, x2, y2 = item["box"]
-        label = f'{item["label"]} ({item["confidence"]:.0%})'
-        draw.rectangle((x1, y1, x2, y2), outline="red", width=4)
-        text_box = draw.textbbox((x1, max(0, y1 - 24)), label, font=font)
-        draw.rectangle(text_box, fill="red")
-        draw.text((x1, max(0, y1 - 24)), label, fill="white", font=font)
-    return result_image
-
-def build_report(filename: str, width: int, height: int,
-                 detections: list, pollution_detections: list,
-                 threshold: float) -> str:
-    """Create a factual report from detector outputs; no separate text file."""
-    total = len(detections)
-    pollution_count = len(pollution_detections)
-
-    if pollution_count:
-        status = "Possible visible marine debris detected"
-        conclusion = (
-            "The detector identified one or more objects whose labels may "
-            "indicate marine litter or debris. Review the highlighted image "
-            "and predictions before drawing a final conclusion."
-        )
-    elif total:
-        status = "No pollution-related label detected"
-        conclusion = (
-            "The detector returned objects, but none matched the app's "
-            "configured pollution-related label keywords. This does not prove "
-            "that the water is clean or free from pollution."
-        )
-    else:
-        status = "No objects detected above the confidence threshold"
-        conclusion = (
-            "The detector did not identify objects above the selected "
-            "confidence threshold. This is not proof that the water is clean; "
-            "small, obscured, or unsupported objects may be missed."
-        )
-
-    lines = [
-        "# OceanTrace AI – Marine Pollution Analysis Report",
-        "",
-        f"**Image:** {filename}",
-        f"**Analysis date:** {datetime.now().strftime('%d %B %Y, %I:%M %p')}",
-        f"**Image dimensions:** {width} × {height} pixels",
-        f"**Confidence threshold:** {threshold:.0%}",
-        "",
-        "## 1. Analysis summary",
-        status,
-        "",
-        "## 2. Detection results",
-        f"- Total detected objects: {total}",
-        f"- Pollution-related label matches: {pollution_count}",
-    ]
-
-    if detections:
-        lines += ["", "| Detected label | Confidence | Pollution keyword match |",
-                  "|---|---:|---|"]
-        for item in detections:
-            match = "Yes" if is_pollution_label(item["label"]) else "No"
-            lines.append(
-                f'| {item["label"]} | {item["confidence"]:.1%} | {match} |'
-            )
-    else:
-        lines += ["", "No objects were returned above the selected threshold."]
-
-    lines += [
-        "",
-        "## 3. Environmental interpretation",
-        (
-            "Visible plastic and other marine debris can pose risks to marine "
-            "animals through ingestion, entanglement, and habitat damage. "
-            "This image detector only analyses visual patterns; it does not "
-            "measure chemical contamination, microplastics, or water quality."
-        ),
-        "",
-        "## 4. Recommended actions",
-        "- Review each highlighted detection manually.",
-        "- Record the image location and capture date if known.",
-        "- Arrange a field inspection before reporting a confirmed pollution incident.",
-        "- Avoid disturbing wildlife or sensitive reef habitats during cleanup.",
-        "- Use laboratory testing for chemical or water-quality assessment.",
-        "",
-        "## 5. Conclusion",
-        conclusion,
-        "",
-        "> **Important limitation:** This is an automated visual screening report, "
-        "not a verified environmental assessment. Model predictions may be "
-        "incorrect or incomplete."
-    ]
-    return "\n".join(lines)
-
-# -------------------- Sidebar --------------------
-st.sidebar.header("⚙️ Analysis settings")
-confidence = st.sidebar.slider(
-    "Detection confidence threshold",
-    min_value=0.10,
-    max_value=0.95,
-    value=0.35,
-    step=0.05
-)
-st.sidebar.caption(
-    "Only detections at or above this confidence are included. "
-    "The pollution keyword list depends on the detector's class names."
-)
-
-# -------------------- Upload --------------------
-uploaded_file = st.file_uploader(
-    "Upload an underwater ocean image",
-    type=["jpg", "jpeg", "png", "webp"]
 )
 
 if uploaded_file:
@@ -208,7 +48,10 @@ if uploaded_file:
                 "internet access, package installation, and Streamlit system "
                 "dependencies."
             )
-            st.code(str(exc))
+            st.code(f"{type(exc).__name__}: {exc}")
+            with st.expander("Show full technical traceback"):
+                import traceback
+                st.code(traceback.format_exc())
 
 # -------------------- Results and on-screen report --------------------
 if "ocean_result" in st.session_state:
@@ -262,3 +105,6 @@ if "ocean_result" in st.session_state:
 
 else:
     st.info("Upload an image and select **Analyse Image** to view detections and the report.")
+
+
+
