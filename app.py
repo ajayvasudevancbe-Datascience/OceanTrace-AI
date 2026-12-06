@@ -78,17 +78,40 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Main banner */
+/* Refined Ocean Trace header */
 .ocean-header {
-    background: linear-gradient(115deg, #073B4C 0%, #087E8B 58%, #19A7A1 100%) !important;
-    border: 1px solid #0D8993 !important;
-    border-radius: 18px;
-    padding: 28px 24px;
-    margin-bottom: 28px;
-    box-shadow: 0 8px 22px rgba(7, 59, 76, 0.13);
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(103, 232, 220, 0.22), transparent 58%),
+        linear-gradient(118deg, #063746 0%, #075B68 48%, #087E83 100%) !important;
+    border: 1px solid #63B9B8 !important;
+    border-top: 4px solid #8DE1D5 !important;
+    border-radius: 24px !important;
+    padding: 34px 28px 32px !important;
+    margin: 4px 0 30px !important;
+    box-shadow: 0 12px 28px rgba(7, 59, 76, 0.16) !important;
+    overflow: hidden;
 }
-.ocean-header h1, .ocean-header h2, .ocean-header p {
+.ocean-header h1 {
     color: #FFFFFF !important;
+    font-size: 42px !important;
+    font-weight: 850 !important;
+    letter-spacing: 2.4px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 12px 0 !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
+}
+.ocean-header h2 {
+    color: #CFFAFE !important;
+    font-size: 23px !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.2px !important;
+    margin: 0 0 10px 0 !important;
+}
+.ocean-header p {
+    color: #E6FFFB !important;
+    font-size: 16px !important;
+    line-height: 1.65 !important;
+    margin: 0 auto !important;
 }
 
 /* Upload area */
@@ -549,14 +572,14 @@ st.markdown(
             🌊 OCEAN TRACE
         </h1>
         <h2 style="
-            color:#DBEAFE !important;
+            color:#CFFAFE !important;
             font-size:23px;
             font-weight:600;
             margin:0 0 12px 0;">
             AI-Powered Water Pollution Detection
         </h2>
         <p style="
-            color:#E0F2FE;
+            color:#E6FFFB;
             font-size:16px;
             line-height:1.6;
             max-width:720px;
