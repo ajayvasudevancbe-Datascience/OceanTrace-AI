@@ -78,39 +78,37 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Refined Ocean Trace header */
+/* Simple, clean Ocean Trace header */
 .ocean-header {
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(103, 232, 220, 0.22), transparent 58%),
-        linear-gradient(118deg, #063746 0%, #075B68 48%, #087E83 100%) !important;
-    border: 1px solid #63B9B8 !important;
-    border-top: 4px solid #8DE1D5 !important;
-    border-radius: 24px !important;
-    padding: 34px 28px 32px !important;
-    margin: 4px 0 30px !important;
-    box-shadow: 0 12px 28px rgba(7, 59, 76, 0.16) !important;
-    overflow: hidden;
+    background: #FFFFFF !important;
+    border: 1px solid #D5E4E8 !important;
+    border-top: 4px solid #087E8B !important;
+    border-radius: 14px !important;
+    padding: 26px 22px !important;
+    margin: 4px 0 26px !important;
+    box-shadow: 0 4px 14px rgba(7, 59, 76, 0.06) !important;
+    text-align: center;
 }
 .ocean-header h1 {
-    color: #FFFFFF !important;
-    font-size: 42px !important;
-    font-weight: 850 !important;
-    letter-spacing: 2.4px !important;
+    color: #073B4C !important;
+    font-size: 36px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1.2px !important;
     line-height: 1.2 !important;
-    margin: 0 0 12px 0 !important;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
+    margin: 0 0 9px 0 !important;
+    text-shadow: none !important;
 }
 .ocean-header h2 {
-    color: #CFFAFE !important;
-    font-size: 23px !important;
+    color: #087E8B !important;
+    font-size: 21px !important;
     font-weight: 650 !important;
-    letter-spacing: 0.2px !important;
-    margin: 0 0 10px 0 !important;
+    letter-spacing: 0 !important;
+    margin: 0 0 8px 0 !important;
 }
 .ocean-header p {
-    color: #E6FFFB !important;
-    font-size: 16px !important;
-    line-height: 1.65 !important;
+    color: #496477 !important;
+    font-size: 15px !important;
+    line-height: 1.55 !important;
     margin: 0 auto !important;
 }
 
