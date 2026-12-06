@@ -4,6 +4,7 @@ import torch
 import cv2
 import numpy as np
 import pandas as pd
+import textwrap
 
 from PIL import Image
 from transformers import (
@@ -533,7 +534,7 @@ AI-Powered Water Pollution Image Analysis
 with st.sidebar:
 
     st.markdown(
-        """
+        textwrap.dedent("""
         <h1 style="color:#A78BFA !important;">
             🌊 OCEAN TRACE
         </h1>
@@ -577,7 +578,7 @@ with st.sidebar:
 # =====================================================
 
 st.markdown(
-    """
+    textwrap.dedent("""
     <div class="ocean-header">
 
         <h1 style="color:#FFFFFF !important;">
@@ -761,7 +762,7 @@ if uploaded_file is not None:
         )
 
         st.markdown(
-            f"""
+            textwrap.dedent(f"""
             <div class="ocean-status">
                 <strong>AI Interpretation</strong><br>
                 {get_interpretation(top_category)}
@@ -882,7 +883,7 @@ else:
     # =================================================
 
     st.markdown(
-        """
+        textwrap.dedent("""
         <div class="ocean-card">
 
             <h2>🌊 Explore Ocean Trace</h2>
@@ -920,7 +921,7 @@ else:
 st.divider()
 
 st.markdown(
-    """
+    textwrap.dedent("""
     <div style="
         text-align:center;
         padding:20px;
