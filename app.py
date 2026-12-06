@@ -91,8 +91,8 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     background: linear-gradient(115deg, #DDF8F3 0%, #BDEDE5 58%, #A5E3DC 100%) !important;
     border: 1px solid #79CFC5 !important;
     border-bottom: 5px solid #087E8B !important;
-    border-radius: 12px !important;
-    padding: 36px 42px !important;
+    border-radius: 4px !important;
+    padding: 38px 44px !important;
     margin: 4px 0 28px !important;
     box-shadow: 0 9px 26px rgba(7, 59, 76, 0.13) !important;
     text-align: left;
@@ -169,7 +169,7 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     .ocean-header {
         min-height: 0;
         padding: 25px 21px !important;
-        border-radius: 10px !important;
+        border-radius: 4px !important;
         padding-left: 20px !important;
         padding-right: 20px !important;
     }
