@@ -6,6 +6,6 @@ opencv-python-headless
 numpy
 pillow
 pandas
-sentencepiece
+
 
 
