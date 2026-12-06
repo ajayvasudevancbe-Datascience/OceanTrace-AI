@@ -243,141 +243,142 @@ h1, h2, h3, h4, h5, h6,
 }
 
 
-/* Sky-blue page with black, high-contrast text */
+/* Underwater ocean theme with high-contrast readable text */
 .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"] {
-    background: #87CEEB !important;
-    color: #111827 !important;
+    background:
+        radial-gradient(ellipse at 50% -15%, rgba(125, 211, 252, 0.42), transparent 42%),
+        radial-gradient(ellipse at 12% 35%, rgba(14, 116, 144, 0.28), transparent 38%),
+        linear-gradient(180deg, #062B46 0%, #073B5B 48%, #061F3A 100%) !important;
+    color: #FFFFFF !important;
 }
 
-/* Keep the content area light and clean */
 .block-container {
     background: transparent !important;
 }
 
-/* All regular text in black */
-p, li, label, span, small,
+/* Main page text: white for strong contrast on deep-water background */
 .stMarkdown, .stMarkdown p, .stMarkdown li,
 .stMarkdown span, .stMarkdown strong,
+p, li, label, small,
 [data-testid="stCaptionContainer"],
 [data-testid="stCaptionContainer"] p,
 [data-testid="stWidgetLabel"],
 [data-testid="stWidgetLabel"] p,
-[data-testid="stText"],
+[data-testid="stText"] {
+    color: #F8FAFC !important;
+}
+
+/* Clear white headings */
+h1, h2, h3, h4, h5, h6,
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
+    color: #FFFFFF !important;
+    text-shadow: none !important;
+}
+
+/* Header panel */
+.ocean-header {
+    background: linear-gradient(115deg, #075985, #0E7490, #164E63) !important;
+    border: 1px solid #7DD3FC !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
+}
+.ocean-header h1, .ocean-header h2, .ocean-header p {
+    color: #FFFFFF !important;
+}
+
+/* Light upload panel with dark, readable text */
+[data-testid="stFileUploader"] {
+    background: #E8F7FF !important;
+    border: 1px solid #7DD3FC !important;
+    border-radius: 14px;
+}
 [data-testid="stFileUploader"] label,
 [data-testid="stFileUploader"] small,
 [data-testid="stFileUploader"] span,
 [data-testid="stFileUploader"] p {
-    color: #111827 !important;
-}
-
-/* Headings in black */
-h1, h2, h3, h4, h5, h6,
-.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
-    color: #000000 !important;
-    text-shadow: none !important;
-}
-
-/* Main title panel: pale sky blue */
-.ocean-header {
-    background: #BFEAFF !important;
-    border: 1px solid #4A9FCB !important;
-    box-shadow: 0 5px 16px rgba(20, 60, 90, 0.12) !important;
-}
-.ocean-header h1, .ocean-header h2,
-.ocean-header p {
-    color: #000000 !important;
-}
-
-/* Upload section */
-[data-testid="stFileUploader"] {
-    background: #DDF4FF !important;
-    border: 1px solid #4298C5 !important;
-    border-radius: 14px;
+    color: #102A43 !important;
 }
 [data-testid="stFileUploader"] button {
     background: #FFFFFF !important;
-    color: #111827 !important;
-    border: 1px solid #4B86A8 !important;
+    color: #102A43 !important;
+    border: 1px solid #287DA8 !important;
     font-weight: 700 !important;
 }
 [data-testid="stFileUploader"] button * {
-    color: #111827 !important;
+    color: #102A43 !important;
 }
 
-/* Metric cards */
+/* Light metric cards with dark text */
 [data-testid="stMetric"] {
-    background: #DDF4FF !important;
-    border: 1px solid #4A9FCB !important;
+    background: #E8F7FF !important;
+    border: 1px solid #7DD3FC !important;
 }
 [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
-    color: #111827 !important;
+    color: #102A43 !important;
 }
 
-/* Interpretation card */
+/* Interpretation panel */
 .ocean-status {
-    background: #DDF4FF !important;
-    border-left: 5px solid #1683B8 !important;
-    color: #111827 !important;
+    background: #E8F7FF !important;
+    border-left: 5px solid #0284C7 !important;
+    color: #102A43 !important;
 }
 .ocean-status strong {
-    color: #000000 !important;
+    color: #082F49 !important;
 }
 
-/* Tables, report preview and expanders */
+/* Tables and report preview */
 [data-testid="stDataFrame"],
 [data-testid="stTable"],
 [data-testid="stExpander"] {
-    background: #EAF8FF !important;
-    border: 1px solid #4A9FCB !important;
+    background: #F0FAFF !important;
+    border: 1px solid #7DD3FC !important;
 }
 [data-testid="stExpander"] summary,
 [data-testid="stExpander"] summary span,
 [data-testid="stExpander"] p,
 [data-testid="stExpander"] li,
 [data-testid="stExpander"] strong {
-    color: #111827 !important;
+    color: #102A43 !important;
 }
 
 /* Alerts */
 [data-testid="stAlert"],
 [data-testid="stAlert"] p,
 [data-testid="stAlert"] span {
-    color: #111827 !important;
+    color: #102A43 !important;
 }
 
-/* Blue buttons with black text */
+/* Buttons */
 .stButton > button,
 .stDownloadButton > button {
-    background: #BFEAFF !important;
-    color: #000000 !important;
-    border: 1px solid #287DA8 !important;
+    background: #BAE6FD !important;
+    color: #082F49 !important;
+    border: 1px solid #7DD3FC !important;
+    font-weight: 700 !important;
 }
 .stButton > button *,
 .stDownloadButton > button * {
-    color: #000000 !important;
+    color: #082F49 !important;
 }
 .stButton > button:hover,
 .stDownloadButton > button:hover {
-    background: #A5DDF5 !important;
-    border-color: #145A7A !important;
+    background: #7DD3FC !important;
+    border-color: #E0F2FE !important;
 }
 
-/* Dividers */
+/* Dividers and optional sidebar */
 hr {
-    border-color: #4A9FCB !important;
+    border-color: #4B9BBF !important;
 }
-
-/* Sidebar, if opened */
 [data-testid="stSidebar"] {
-    background: #DDF4FF !important;
+    background: #E8F7FF !important;
 }
 [data-testid="stSidebar"] * {
-    color: #111827 !important;
+    color: #102A43 !important;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
