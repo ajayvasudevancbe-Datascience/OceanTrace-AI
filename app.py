@@ -80,27 +80,26 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Full, unclipped rectangular Ocean Trace header */
+/* Complete four-sided Ocean Trace header card — no clipped outer outline */
 .ocean-header {
     position: relative;
     isolation: isolate;
     display: block;
     box-sizing: border-box;
-    width: 100%;
+    width: calc(100% - 20px);
     min-height: 190px;
-    overflow: visible;
-    background: linear-gradient(120deg, #E4F3F6 0%, #D9EEF2 55%, #CBE8EC 100%) !important;
-    border: 2px solid #58AEB6 !important;
-    border-left: 7px solid #087E8B !important;
-    border-bottom: 4px solid #087E8B !important;
-    border-radius: 14px !important;
-    outline: 1px solid rgba(8,126,139,.28);
-    outline-offset: 4px;
+    margin: 18px 10px 34px !important;
     padding: 34px 40px !important;
-    margin: 12px 5px 36px !important;
-    box-shadow: 0 5px 18px rgba(7,59,76,.10) !important;
+    overflow: hidden;
+    background: linear-gradient(135deg, #EAF8FA 0%, #D9F0F3 52%, #C8E8EC 100%) !important;
+    border: 2px solid #087E8B !important;
+    border-radius: 20px !important;
+    box-shadow:
+        0 0 0 5px #FFFFFF,
+        0 0 0 7px #9BCFD4,
+        0 10px 26px rgba(7,59,76,.12) !important;
     text-align: left;
-    transition: background .3s ease, box-shadow .3s ease, border-color .3s ease;
+    transition: background .28s ease, box-shadow .28s ease, transform .28s ease;
 }
 .ocean-header::after {
     content: "";
@@ -108,26 +107,34 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     z-index: -1;
     width: 190px;
     height: 190px;
-    right: 12px;
-    top: 8px;
-    border: 1px solid rgba(8,126,139,.16);
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 2px solid rgba(8,126,139,.20);
     border-radius: 50%;
-    box-shadow: 0 0 0 18px rgba(8,126,139,.04), 0 0 0 40px rgba(8,126,139,.025);
+    box-shadow: 0 0 0 18px rgba(8,126,139,.05), 0 0 0 40px rgba(8,126,139,.035);
     pointer-events: none;
-    transition: transform .3s ease;
+    transition: transform .3s ease, border-color .3s ease;
 }
 .ocean-header:hover {
-    background: linear-gradient(120deg, #D7F0F2 0%, #C9E9ED 55%, #B8E1E6 100%) !important;
-    border-color: #087E8B !important;
-    box-shadow: 0 10px 26px rgba(8,126,139,.18) !important;
+    background: linear-gradient(135deg, #DDF5F6 0%, #CBECEF 52%, #B8E3E8 100%) !important;
+    border-color: #056B78 !important;
+    box-shadow:
+        0 0 0 5px #FFFFFF,
+        0 0 0 7px #58AEB6,
+        0 15px 34px rgba(8,126,139,.20) !important;
+    transform: translateY(-2px);
 }
-.ocean-header:hover::after { transform: scale(1.08); }
+.ocean-header:hover::after {
+    transform: translateY(-50%) scale(1.08);
+    border-color: rgba(8,126,139,.34);
+}
 .ocean-header .header-kicker {
     position: relative;
     z-index: 1;
     display: inline-block;
     color: #163247 !important;
-    background: #FFFFFF !important;
+    background: rgba(255,255,255,.92) !important;
     border: 1px solid #80BFC5 !important;
     border-radius: 999px;
     padding: 6px 12px;
@@ -162,11 +169,18 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     margin: 0 !important;
 }
 @media (max-width: 640px) {
-    .ocean-header { min-height: 0; padding: 24px 20px !important; margin: 10px 3px 30px !important; }
+    .ocean-header {
+        width: calc(100% - 16px);
+        min-height: 0;
+        padding: 24px 20px !important;
+        margin: 16px 8px 30px !important;
+        border-radius: 16px !important;
+        box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #9BCFD4, 0 8px 20px rgba(7,59,76,.12) !important;
+    }
     .ocean-header h1 { font-size: 29px !important; }
     .ocean-header h2 { font-size: 17px !important; }
     .ocean-header p { font-size: 14px !important; }
-    .ocean-header::after { right: 0; top: 0; width: 130px; height: 130px; }
+    .ocean-header::after { right: -35px; top: 50%; width: 130px; height: 130px; }
 }
 /* Upload area */
 [data-testid="stFileUploader"] {
