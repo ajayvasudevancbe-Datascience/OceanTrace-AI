@@ -50,11 +50,13 @@ st.markdown("""
     color: var(--ocean-ink) !important;
 }
 .block-container {
-    max-width: 1120px;
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
     padding-top: 1.6rem;
     padding-bottom: 2.5rem;
-    padding-left: 2rem;
-    padding-right: 2rem;
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
 }
 html, body, [class*="css"] {
     font-family: Arial, Helvetica, sans-serif;
@@ -89,8 +91,8 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     background: linear-gradient(115deg, #DDF8F3 0%, #BDEDE5 58%, #A5E3DC 100%) !important;
     border: 1px solid #79CFC5 !important;
     border-bottom: 5px solid #087E8B !important;
-    border-radius: 22px !important;
-    padding: 34px 42px !important;
+    border-radius: 12px !important;
+    padding: 36px 42px !important;
     margin: 4px 0 28px !important;
     box-shadow: 0 9px 26px rgba(7, 59, 76, 0.13) !important;
     text-align: left;
@@ -167,7 +169,9 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     .ocean-header {
         min-height: 0;
         padding: 25px 21px !important;
-        border-radius: 17px !important;
+        border-radius: 10px !important;
+        padding-left: 20px !important;
+        padding-right: 20px !important;
     }
     .ocean-header h1 { font-size: 30px !important; }
     .ocean-header h2 { font-size: 17px !important; }
