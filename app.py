@@ -242,6 +242,142 @@ h1, h2, h3, h4, h5, h6,
     opacity: 1 !important;
 }
 
+
+/* Sky-blue page with black, high-contrast text */
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background: #87CEEB !important;
+    color: #111827 !important;
+}
+
+/* Keep the content area light and clean */
+.block-container {
+    background: transparent !important;
+}
+
+/* All regular text in black */
+p, li, label, span, small,
+.stMarkdown, .stMarkdown p, .stMarkdown li,
+.stMarkdown span, .stMarkdown strong,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stText"],
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] small,
+[data-testid="stFileUploader"] span,
+[data-testid="stFileUploader"] p {
+    color: #111827 !important;
+}
+
+/* Headings in black */
+h1, h2, h3, h4, h5, h6,
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
+    color: #000000 !important;
+    text-shadow: none !important;
+}
+
+/* Main title panel: pale sky blue */
+.ocean-header {
+    background: #BFEAFF !important;
+    border: 1px solid #4A9FCB !important;
+    box-shadow: 0 5px 16px rgba(20, 60, 90, 0.12) !important;
+}
+.ocean-header h1, .ocean-header h2,
+.ocean-header p {
+    color: #000000 !important;
+}
+
+/* Upload section */
+[data-testid="stFileUploader"] {
+    background: #DDF4FF !important;
+    border: 1px solid #4298C5 !important;
+    border-radius: 14px;
+}
+[data-testid="stFileUploader"] button {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #4B86A8 !important;
+    font-weight: 700 !important;
+}
+[data-testid="stFileUploader"] button * {
+    color: #111827 !important;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: #DDF4FF !important;
+    border: 1px solid #4A9FCB !important;
+}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+    color: #111827 !important;
+}
+
+/* Interpretation card */
+.ocean-status {
+    background: #DDF4FF !important;
+    border-left: 5px solid #1683B8 !important;
+    color: #111827 !important;
+}
+.ocean-status strong {
+    color: #000000 !important;
+}
+
+/* Tables, report preview and expanders */
+[data-testid="stDataFrame"],
+[data-testid="stTable"],
+[data-testid="stExpander"] {
+    background: #EAF8FF !important;
+    border: 1px solid #4A9FCB !important;
+}
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] p,
+[data-testid="stExpander"] li,
+[data-testid="stExpander"] strong {
+    color: #111827 !important;
+}
+
+/* Alerts */
+[data-testid="stAlert"],
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span {
+    color: #111827 !important;
+}
+
+/* Blue buttons with black text */
+.stButton > button,
+.stDownloadButton > button {
+    background: #BFEAFF !important;
+    color: #000000 !important;
+    border: 1px solid #287DA8 !important;
+}
+.stButton > button *,
+.stDownloadButton > button * {
+    color: #000000 !important;
+}
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: #A5DDF5 !important;
+    border-color: #145A7A !important;
+}
+
+/* Dividers */
+hr {
+    border-color: #4A9FCB !important;
+}
+
+/* Sidebar, if opened */
+[data-testid="stSidebar"] {
+    background: #DDF4FF !important;
+}
+[data-testid="stSidebar"] * {
+    color: #111827 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
