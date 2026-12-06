@@ -33,352 +33,157 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-/* Clean, readable Ocean Trace theme */
-.stApp {
-    background: linear-gradient(135deg, #071A33 0%, #0B2B50 55%, #172554 100%);
-    color: #F8FAFC;
+/* Ocean Trace — fixed, calm, high-contrast colour system */
+:root {
+    --ocean-ink: #163247;
+    --ocean-muted: #496477;
+    --ocean-deep: #073B4C;
+    --ocean-teal: #087E8B;
+    --ocean-accent: #19A7A1;
+    --ocean-line: #C9DDE5;
+    --ocean-page: #F2F8FA;
+    --ocean-card: #FFFFFF;
+    --ocean-soft: #E4F3F6;
 }
-
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background: var(--ocean-page) !important;
+    color: var(--ocean-ink) !important;
+}
 .block-container {
     max-width: 1120px;
-    padding-top: 1.5rem;
+    padding-top: 1.6rem;
     padding-bottom: 2.5rem;
     padding-left: 2rem;
     padding-right: 2rem;
 }
-
-/* Consistent typography and strong contrast */
 html, body, [class*="css"] {
     font-family: Arial, Helvetica, sans-serif;
 }
-
-p, li, label, .stMarkdown, .stCaption {
-    color: #EAF2FF !important;
-    font-size: 17px !important;
-    line-height: 1.65 !important;
+.stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span,
+.stMarkdown strong, p, li, label, small,
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p,
+[data-testid="stText"] {
+    color: var(--ocean-ink) !important;
+    font-size: 16px;
+    line-height: 1.65;
 }
-
-h1, h2, h3, h4 {
-    color: #FFFFFF !important;
+h1, h2, h3, h4, h5, h6,
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
+    color: var(--ocean-deep) !important;
     font-weight: 750 !important;
     line-height: 1.3 !important;
+    text-shadow: none !important;
 }
+h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
+h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-h2 {
-    font-size: 27px !important;
-    margin-top: 1.2rem !important;
-    margin-bottom: 0.65rem !important;
-}
-
-h3 {
-    font-size: 21px !important;
-    margin-top: 1rem !important;
-    margin-bottom: 0.5rem !important;
-}
-
-/* Main title */
+/* Main banner */
 .ocean-header {
-    background: linear-gradient(110deg, #0B4770, #155E9A, #4338A8);
-    border: 1px solid #60A5FA;
+    background: linear-gradient(115deg, #073B4C 0%, #087E8B 58%, #19A7A1 100%) !important;
+    border: 1px solid #0D8993 !important;
     border-radius: 18px;
     padding: 28px 24px;
     margin-bottom: 28px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-}
-
-/* Upload area */
-[data-testid="stFileUploader"] {
-    background: rgba(14, 55, 94, 0.72);
-    border: 1px dashed #93C5FD;
-    border-radius: 14px;
-    padding: 18px;
-}
-[data-testid="stFileUploader"] section {
-    background: transparent;
-}
-
-/* Metric cards */
-[data-testid="stMetric"] {
-    background: rgba(15, 57, 94, 0.88);
-    border: 1px solid #477DAF;
-    border-radius: 14px;
-    padding: 16px 18px;
-}
-[data-testid="stMetricLabel"] {
-    color: #DCEBFA !important;
-    font-size: 15px !important;
-}
-[data-testid="stMetricValue"] {
-    color: #FFFFFF !important;
-    font-size: 25px !important;
-}
-
-/* AI interpretation */
-.ocean-status {
-    background: rgba(12, 74, 110, 0.58);
-    border-left: 5px solid #38BDF8;
-    border-radius: 10px;
-    padding: 18px 20px;
-    margin: 16px 0 22px 0;
-    color: #F8FAFC;
-    font-size: 17px;
-    line-height: 1.7;
-}
-
-/* Tables and expanders */
-[data-testid="stDataFrame"], [data-testid="stExpander"] {
-    border: 1px solid #426B91;
-    border-radius: 12px;
-    overflow: hidden;
-}
-[data-testid="stExpander"] summary {
-    color: #FFFFFF !important;
-    font-size: 16px !important;
-}
-
-/* Buttons */
-.stButton > button, .stDownloadButton > button {
-    background: linear-gradient(90deg, #0369A1, #1D4ED8);
-    color: #FFFFFF !important;
-    border: 1px solid #93C5FD;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: 700;
-    padding: 11px 20px;
-}
-.stButton > button:hover, .stDownloadButton > button:hover {
-    background: linear-gradient(90deg, #075985, #4338CA);
-    border-color: #DBEAFE;
-}
-
-/* Alerts and dividers */
-[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-hr {
-    border-color: #426B91;
-    margin-top: 1.5rem;
-    margin-bottom: 1.5rem;
-}
-
-/* Keep uploaded images within the content width */
-[data-testid="stImage"] img {
-    border-radius: 12px;
-}
-
-/* High-contrast text for every Streamlit component */
-body, .stApp, [data-testid="stAppViewContainer"] {
-    color: #F8FAFC !important;
-}
-
-.stMarkdown, .stMarkdown p, .stMarkdown li,
-.stMarkdown span, .stMarkdown strong,
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,
-[data-testid="stText"], [data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] p, label,
-[data-testid="stFileUploader"] label,
-[data-testid="stFileUploader"] small,
-[data-testid="stFileUploader"] span,
-[data-testid="stFileUploader"] p {
-    color: #F8FAFC !important;
-}
-
-/* Clear headings */
-h1, h2, h3, h4, h5, h6,
-.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
-    color: #FFFFFF !important;
-    text-shadow: none !important;
-}
-
-/* Make uploaded-file name, helper text and browse control readable */
-[data-testid="stFileUploader"] {
-    background: #12365B !important;
-    border: 1px solid #8CCBFF !important;
-}
-[data-testid="stFileUploader"] button {
-    background: #EAF4FF !important;
-    color: #12304A !important;
-    border: 1px solid #B7D9F5 !important;
-    font-weight: 700 !important;
-}
-[data-testid="stFileUploader"] button * {
-    color: #12304A !important;
-}
-
-/* Readable alerts, captions and expanders */
-[data-testid="stAlert"], [data-testid="stAlert"] p,
-[data-testid="stAlert"] span,
-[data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary span {
-    color: #FFFFFF !important;
-}
-[data-testid="stCaptionContainer"] {
-    color: #DCEBFA !important;
-}
-
-/* Strong contrast for metric labels and values */
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {
-    color: #EAF4FF !important;
-}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
-    color: #FFFFFF !important;
-}
-
-/* Ensure table text is not muted */
-[data-testid="stDataFrame"], [data-testid="stTable"] {
-    color: #FFFFFF !important;
-}
-
-/* Keep normal content readable inside report preview */
-[data-testid="stExpander"] p,
-[data-testid="stExpander"] li,
-[data-testid="stExpander"] strong {
-    color: #F8FAFC !important;
-}
-
-/* Placeholder and secondary text */
-::placeholder {
-    color: #526579 !important;
-    opacity: 1 !important;
-}
-
-
-/* Underwater ocean theme with high-contrast readable text */
-.stApp,
-[data-testid="stAppViewContainer"],
-[data-testid="stMain"] {
-    background:
-        radial-gradient(ellipse at 50% -15%, rgba(125, 211, 252, 0.42), transparent 42%),
-        radial-gradient(ellipse at 12% 35%, rgba(14, 116, 144, 0.28), transparent 38%),
-        linear-gradient(180deg, #062B46 0%, #073B5B 48%, #061F3A 100%) !important;
-    color: #FFFFFF !important;
-}
-
-.block-container {
-    background: transparent !important;
-}
-
-/* Main page text: white for strong contrast on deep-water background */
-.stMarkdown, .stMarkdown p, .stMarkdown li,
-.stMarkdown span, .stMarkdown strong,
-p, li, label, small,
-[data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] p,
-[data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] p,
-[data-testid="stText"] {
-    color: #F8FAFC !important;
-}
-
-/* Clear white headings */
-h1, h2, h3, h4, h5, h6,
-.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
-    color: #FFFFFF !important;
-    text-shadow: none !important;
-}
-
-/* Header panel */
-.ocean-header {
-    background: linear-gradient(115deg, #075985, #0E7490, #164E63) !important;
-    border: 1px solid #7DD3FC !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
+    box-shadow: 0 8px 22px rgba(7, 59, 76, 0.13);
 }
 .ocean-header h1, .ocean-header h2, .ocean-header p {
     color: #FFFFFF !important;
 }
 
-/* Light upload panel with dark, readable text */
+/* Upload area */
 [data-testid="stFileUploader"] {
-    background: #E8F7FF !important;
-    border: 1px solid #7DD3FC !important;
+    background: var(--ocean-soft) !important;
+    border: 1px dashed #58AEB6 !important;
     border-radius: 14px;
+    padding: 16px;
 }
+[data-testid="stFileUploader"] section { background: transparent !important; }
 [data-testid="stFileUploader"] label,
 [data-testid="stFileUploader"] small,
 [data-testid="stFileUploader"] span,
 [data-testid="stFileUploader"] p {
-    color: #102A43 !important;
+    color: var(--ocean-ink) !important;
 }
 [data-testid="stFileUploader"] button {
     background: #FFFFFF !important;
-    color: #102A43 !important;
-    border: 1px solid #287DA8 !important;
+    color: var(--ocean-deep) !important;
+    border: 1px solid #80BFC5 !important;
     font-weight: 700 !important;
 }
-[data-testid="stFileUploader"] button * {
-    color: #102A43 !important;
-}
+[data-testid="stFileUploader"] button * { color: var(--ocean-deep) !important; }
 
-/* Light metric cards with dark text */
+/* Metric cards */
 [data-testid="stMetric"] {
-    background: #E8F7FF !important;
-    border: 1px solid #7DD3FC !important;
+    background: var(--ocean-card) !important;
+    border: 1px solid var(--ocean-line) !important;
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 3px 12px rgba(7, 59, 76, 0.05);
 }
 [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
-    color: #102A43 !important;
+    color: var(--ocean-deep) !important;
 }
 
-/* Interpretation panel */
+/* AI interpretation panel */
 .ocean-status {
-    background: #E8F7FF !important;
-    border-left: 5px solid #0284C7 !important;
-    color: #102A43 !important;
+    background: var(--ocean-soft) !important;
+    border: 1px solid #B8DDE1;
+    border-left: 5px solid var(--ocean-teal) !important;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 16px 0 22px;
+    color: var(--ocean-ink) !important;
+    font-size: 16px;
+    line-height: 1.7;
 }
-.ocean-status strong {
-    color: #082F49 !important;
-}
+.ocean-status strong { color: var(--ocean-deep) !important; }
 
-/* Tables and report preview */
-[data-testid="stDataFrame"],
-[data-testid="stTable"],
+/* Tables, expanders and report */
+[data-testid="stDataFrame"], [data-testid="stTable"],
 [data-testid="stExpander"] {
-    background: #F0FAFF !important;
-    border: 1px solid #7DD3FC !important;
+    background: var(--ocean-card) !important;
+    border: 1px solid var(--ocean-line) !important;
+    border-radius: 12px;
+    overflow: hidden;
 }
 [data-testid="stExpander"] summary,
 [data-testid="stExpander"] summary span,
 [data-testid="stExpander"] p,
 [data-testid="stExpander"] li,
 [data-testid="stExpander"] strong {
-    color: #102A43 !important;
+    color: var(--ocean-ink) !important;
 }
-
-/* Alerts */
-[data-testid="stAlert"],
-[data-testid="stAlert"] p,
-[data-testid="stAlert"] span {
-    color: #102A43 !important;
-}
+[data-testid="stDataFrame"], [data-testid="stTable"] { color: var(--ocean-ink) !important; }
 
 /* Buttons */
-.stButton > button,
-.stDownloadButton > button {
-    background: #BAE6FD !important;
-    color: #082F49 !important;
-    border: 1px solid #7DD3FC !important;
-    font-weight: 700 !important;
+.stButton > button, .stDownloadButton > button {
+    background: var(--ocean-teal) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--ocean-teal) !important;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 18px;
 }
-.stButton > button *,
-.stDownloadButton > button * {
-    color: #082F49 !important;
-}
-.stButton > button:hover,
-.stDownloadButton > button:hover {
-    background: #7DD3FC !important;
-    border-color: #E0F2FE !important;
+.stButton > button *, .stDownloadButton > button * { color: #FFFFFF !important; }
+.stButton > button:hover, .stDownloadButton > button:hover {
+    background: var(--ocean-deep) !important;
+    border-color: var(--ocean-deep) !important;
 }
 
-/* Dividers and optional sidebar */
-hr {
-    border-color: #4B9BBF !important;
+/* Alerts, captions and separators */
+[data-testid="stAlert"] { border-radius: 12px; }
+[data-testid="stAlert"] p, [data-testid="stAlert"] span { color: var(--ocean-ink) !important; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
+    color: var(--ocean-muted) !important;
 }
-[data-testid="stSidebar"] {
-    background: #E8F7FF !important;
-}
-[data-testid="stSidebar"] * {
-    color: #102A43 !important;
-}
+hr { border-color: var(--ocean-line) !important; margin: 1.5rem 0; }
+[data-testid="stImage"] img { border-radius: 12px; }
+[data-testid="stSidebar"] { background: #E8F3F5 !important; }
+[data-testid="stSidebar"] * { color: var(--ocean-ink) !important; }
+::placeholder { color: #607887 !important; opacity: 1 !important; }
 </style>
 """, unsafe_allow_html=True)
 
