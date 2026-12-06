@@ -23,7 +23,7 @@ st.set_page_config(
     page_title="Ocean Trace | Water Intelligence",
     page_icon="🌊",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 
@@ -33,151 +33,138 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
+/* Clean, readable Ocean Trace theme */
 .stApp {
-    background:
-        radial-gradient(circle at top right, #312E81 0%, transparent 35%),
-        linear-gradient(135deg, #06142E, #0B2454, #241044);
-    color: #FFFFFF;
+    background: linear-gradient(135deg, #071A33 0%, #0B2B50 55%, #172554 100%);
+    color: #F8FAFC;
 }
 
 .block-container {
-    padding-top: 1.2rem;
-    padding-bottom: 1.5rem;
-    max-width: 1200px;
+    max-width: 1120px;
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
 }
 
-h1 {
-    color: #C4B5FD !important;
-    font-weight: 800 !important;
+/* Consistent typography and strong contrast */
+html, body, [class*="css"] {
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+p, li, label, .stMarkdown, .stCaption {
+    color: #EAF2FF !important;
+    font-size: 17px !important;
+    line-height: 1.65 !important;
+}
+
+h1, h2, h3, h4 {
+    color: #FFFFFF !important;
+    font-weight: 750 !important;
+    line-height: 1.3 !important;
 }
 
 h2 {
-    color: #93C5FD !important;
+    font-size: 27px !important;
+    margin-top: 1.2rem !important;
+    margin-bottom: 0.65rem !important;
 }
 
 h3 {
-    color: #A78BFA !important;
+    font-size: 21px !important;
+    margin-top: 1rem !important;
+    margin-bottom: 0.5rem !important;
 }
 
-p, label, span {
-    color: #E0E7FF;
+/* Main title */
+.ocean-header {
+    background: linear-gradient(110deg, #0B4770, #155E9A, #4338A8);
+    border: 1px solid #60A5FA;
+    border-radius: 18px;
+    padding: 28px 24px;
+    margin-bottom: 28px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
-/* Sidebar */
+/* Upload area */
+[data-testid="stFileUploader"] {
+    background: rgba(14, 55, 94, 0.72);
+    border: 1px dashed #93C5FD;
+    border-radius: 14px;
+    padding: 18px;
+}
+[data-testid="stFileUploader"] section {
+    background: transparent;
+}
 
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg,
-        #06142E,
-        #102B60,
-        #30105E
-    );
-    border-right: 1px solid #4F46E5;
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: rgba(15, 57, 94, 0.88);
+    border: 1px solid #477DAF;
+    border-radius: 14px;
+    padding: 16px 18px;
+}
+[data-testid="stMetricLabel"] {
+    color: #DCEBFA !important;
+    font-size: 15px !important;
+}
+[data-testid="stMetricValue"] {
+    color: #FFFFFF !important;
+    font-size: 25px !important;
+}
+
+/* AI interpretation */
+.ocean-status {
+    background: rgba(12, 74, 110, 0.58);
+    border-left: 5px solid #38BDF8;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 16px 0 22px 0;
+    color: #F8FAFC;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+/* Tables and expanders */
+[data-testid="stDataFrame"], [data-testid="stExpander"] {
+    border: 1px solid #426B91;
+    border-radius: 12px;
+    overflow: hidden;
+}
+[data-testid="stExpander"] summary {
+    color: #FFFFFF !important;
+    font-size: 16px !important;
 }
 
 /* Buttons */
-
-.stButton > button,
-.stDownloadButton > button {
-    background: linear-gradient(
-        90deg,
-        #075985,
-        #1D4ED8,
-        #6D28D9
-    );
-    color: white;
-    border: 1px solid #818CF8;
-    border-radius: 12px;
-    font-weight: 700;
-    padding: 10px 20px;
-}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover {
-    background: linear-gradient(
-        90deg,
-        #6D28D9,
-        #2563EB
-    );
-    color: white;
-    border: 1px solid #C4B5FD;
-}
-
-/* Metrics */
-
-[data-testid="stMetric"] {
-    background: rgba(30, 64, 175, 0.25);
-    border: 1px solid #6366F1;
-    border-radius: 15px;
-    padding: 16px;
-}
-
-[data-testid="stMetricValue"] {
-    color: #FFFFFF;
-}
-
-/* Image uploader */
-
-[data-testid="stFileUploader"] {
-    background: rgba(37, 99, 235, 0.12);
-    border: 1px dashed #A78BFA;
-    border-radius: 15px;
-    padding: 18px;
-}
-
-/* Tables */
-
-[data-testid="stDataFrame"] {
-    border: 1px solid #6366F1;
-    border-radius: 12px;
-}
-
-/* Cards */
-
-.ocean-card {
-    background: linear-gradient(
-        135deg,
-        rgba(30, 64, 175, 0.35),
-        rgba(109, 40, 217, 0.30)
-    );
-    border: 1px solid #6366F1;
-    border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 15px;
-}
-
-/* Header */
-
-.ocean-header {
-    background: linear-gradient(
-        110deg,
-        #082F65,
-        #1D4ED8,
-        #6D28D9
-    );
-    border: 1px solid #818CF8;
-    border-radius: 20px;
-    padding: 30px;
-    margin-bottom: 25px;
-}
-
-/* Interpretation */
-
-.ocean-status {
-    background: rgba(109, 40, 217, 0.22);
-    border-left: 5px solid #A78BFA;
-    padding: 16px;
+.stButton > button, .stDownloadButton > button {
+    background: linear-gradient(90deg, #0369A1, #1D4ED8);
+    color: #FFFFFF !important;
+    border: 1px solid #93C5FD;
     border-radius: 10px;
-    margin-top: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 11px 20px;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+    background: linear-gradient(90deg, #075985, #4338CA);
+    border-color: #DBEAFE;
 }
 
-/* Divider */
-
+/* Alerts and dividers */
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
 hr {
-    border-color: #4F46E5;
+    border-color: #426B91;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
 }
 
+/* Keep uploaded images within the content width */
+[data-testid="stImage"] img {
+    border-radius: 12px;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -708,7 +695,7 @@ if uploaded_file is not None:
         )
 
         r3.metric(
-            "Pollution Category Similarity",
+            "Combined Pollution-Label Similarity",
             f"{pollution_score:.2f}%"
         )
 
@@ -743,6 +730,8 @@ if uploaded_file is not None:
         )
 
         st.markdown("### Category Similarity Chart")
+
+        st.caption("Scores show relative matches among the selected labels. They are not measured pollution levels or safety probabilities.")
 
         st.bar_chart(
             results.set_index("Category")["Similarity (%)"]
