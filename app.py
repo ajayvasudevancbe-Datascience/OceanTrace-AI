@@ -1,295 +1,677 @@
-import html
-from datetime import datetime
 
 import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
+
 from PIL import Image
+from transformers import pipeline
+from datetime import datetime
 
-st.set_page_config(page_title="OceanTrace AI", page_icon="🌊", layout="centered")
 
-# ---------- Theme (white background, red accents) ----------
-CSS = """
+# =====================================================
+# 1. STREAMLIT CONFIGURATION
+# =====================================================
+
+st.set_page_config(
+    page_title="Occaran Trace",
+    page_icon="🌍",
+    layout="wide"
+)
+
+
+# =====================================================
+# 2. CUSTOM CSS
+# =====================================================
+
+st.markdown("""
 <style>
-.stApp { background:#ffffff; color:#1f2937; }
-.block-container { max-width: 900px; padding-top: 1.5rem; }
-header[data-testid="stHeader"] { background: transparent; }
-#MainMenu, footer { visibility: hidden; }
 
-.hero { background:linear-gradient(135deg,#b91c1c,#ef4444); border-radius:16px;
-        padding:20px 24px; margin-bottom:16px; }
-.hero h2 { margin:0; color:#fff; font-size:1.3rem; }
-.hero p  { margin:6px 0 0; color:#fee2e2; font-size:.82rem; }
+.main-title {
+    color: #126782;
+    font-size: 42px;
+    font-weight: bold;
+}
 
-.grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }
-.stat { background:#fff5f5; border:1px solid #fecaca; border-radius:12px; padding:12px 14px; }
-.stat .l { font-size:.68rem; color:#6b7280; }
-.stat .v { font-size:1.5rem; font-weight:700; color:#b91c1c; margin-top:2px; }
+.subtitle {
+    color: #6b7280;
+    font-size: 18px;
+}
 
-.type { font-size:.95rem; font-weight:700; color:#111827; margin:22px 0 10px; }
-.badge { display:inline-block; font-size:.7rem; font-weight:700; padding:3px 10px;
-         border-radius:999px; margin-bottom:8px; }
-.b-pol   { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
-.b-clean { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+.warning-box {
+    background-color: #fff8df;
+    border-left: 6px solid #e0ad00;
+    border-radius: 8px;
+    padding: 15px;
+    color: #684f00;
+}
 
-.ro { font-size:.85rem; font-weight:700; color:#111827; margin:4px 0 6px; }
-.rl { margin:0; padding-left:20px; }
-.rl li { font-size:.82rem; margin:7px 0; color:#1f2937; }
-.rl li span { display:block; font-size:.72rem; color:#6b7280; }
+.result-clear {
+    background-color: #e8f7ed;
+    border-left: 6px solid #2e9d55;
+    border-radius: 10px;
+    padding: 18px;
+    color: #176b35;
+    font-size: 23px;
+    font-weight: bold;
+}
 
-.overall { background:#fff5f5; border-left:4px solid #ef4444; border-radius:8px;
-           padding:10px 14px; font-size:.82rem; margin-top:10px; }
-.overall.clean { background:#f0fdf4; border-left-color:#22c55e; }
-.note { font-size:.68rem; color:#6b7280; margin-top:18px; }
-[data-testid="stFileUploader"] section { background:#fff5f5; border:1px dashed #f87171; }
+.result-pollution {
+    background-color: #fff0e6;
+    border-left: 6px solid #e87527;
+    border-radius: 10px;
+    padding: 18px;
+    color: #9c4413;
+    font-size: 23px;
+    font-weight: bold;
+}
+
 </style>
-"""
-st.markdown(CSS, unsafe_allow_html=True)
-
-# ---------- Knowledge base (matched against detector class names) ----------
-KB = [
-    (("plastic", "bottle", "bag", "cup", "wrapper", "container"),
-     "Single-use plastic from shorelines, tourism and urban runoff",
-     "Ingestion by fish and turtles; microplastic build-up",
-     "Organise reef and shoreline cleanups; cut single-use plastic upstream"),
-    (("net", "rope", "fishing", "line", "trap"),
-     "Abandoned or lost fishing gear (ghost gear)",
-     "Entanglement of turtles, fish and marine mammals",
-     "Remove gear with trained divers; promote gear-marking schemes"),
-    (("can", "metal", "tin", "barrel", "drum"),
-     "Dumped household or industrial metal waste",
-     "Chemical leaching and seabed habitat damage",
-     "Recover and recycle; check for hazardous contents first"),
-    (("glass",),
-     "Discarded glass bottles and debris",
-     "Injury risk to wildlife and divers",
-     "Manual removal during dives; support deposit-return schemes"),
-    (("tire", "tyre", "rubber"),
-     "Dumped tyres and vehicle waste",
-     "Toxic leachate and habitat disturbance",
-     "Coordinate heavy-item recovery with coastal authorities"),
-    (("cloth", "textile", "fabric", "shoe"),
-     "Textile waste entering through drainage or dumping",
-     "Synthetic fibre release and entanglement",
-     "Remove debris; support textile recycling campaigns"),
-]
-GENERIC = (
-    "Land-based runoff, tourism waste or lost fishing gear",
-    "Ingestion, entanglement and injury to fish, turtles and corals",
-    "Plan a supervised cleanup and log the location for follow-up",
-)
-HABITAT = "Debris can smother coral and seabed habitat and release microplastics over time"
-
-POLLUTED_PROMPTS = [
-    "an underwater photo with plastic bottles and trash on the seabed",
-    "an underwater photo with a discarded fishing net and garbage",
-    "a polluted ocean floor covered with debris",
-]
-CLEAN_PROMPTS = [
-    "a clear underwater coral reef with colorful fish",
-    "a clean underwater scene with healthy corals",
-    "clean blue ocean water with marine life",
-]
+""", unsafe_allow_html=True)
 
 
-def kb_lookup(name):
-    n = name.lower()
-    for keys, src, risk, act in KB:
-        if any(k in n for k in keys):
-            return src, risk, act
-    return GENERIC
+# =====================================================
+# 3. LOAD HUGGING FACE MODELS
+# =====================================================
 
+@st.cache_resource
+def load_huggingface_models():
 
-# ---------- Hugging Face / AI models ----------
-@st.cache_resource(show_spinner="Loading scene classifier from Hugging Face...")
-def load_clip(model_id):
-    from transformers import CLIPModel, CLIPProcessor
-
-    model = CLIPModel.from_pretrained(model_id).eval()
-    return model, CLIPProcessor.from_pretrained(model_id)
-
-
-def pollution_score(clip, image):
-    """Probability (0-1) that the underwater scene contains pollution."""
-    import torch
-
-    model, proc = clip
-    texts = POLLUTED_PROMPTS + CLEAN_PROMPTS
-    inputs = proc(text=texts, images=image, return_tensors="pt", padding=True)
-    with torch.no_grad():
-        logits = model(**inputs).logits_per_image[0]
-    probs = logits.softmax(dim=0)
-    return float(probs[: len(POLLUTED_PROMPTS)].sum())
-
-
-@st.cache_resource(show_spinner="Loading detector...")
-def load_yolo(repo="", fname="", weights_bytes=None):
-    from ultralytics import YOLO
-
-    if weights_bytes:
-        with open("uploaded_weights.pt", "wb") as f:
-            f.write(weights_bytes)
-        return YOLO("uploaded_weights.pt")
-    from huggingface_hub import hf_hub_download
-
-    return YOLO(hf_hub_download(repo_id=repo, filename=fname))
-
-
-def run_detector(model, image, conf, iou):
-    res = model.predict(np.array(image), conf=conf, iou=iou, verbose=False)[0]
-    annotated = cv2.cvtColor(res.plot(), cv2.COLOR_BGR2RGB)
-    rows = [{"class": res.names[int(b.cls[0])], "confidence": float(b.conf[0])} for b in res.boxes]
-    return annotated, pd.DataFrame(rows, columns=["class", "confidence"])
-
-
-# ---------- Report builder ----------
-def build_report(polluted, df, p_poll):
-    if polluted:
-        kb = [kb_lookup(c) for c in df["class"].unique()] or [GENERIC]
-        join = lambda i: "; ".join(dict.fromkeys(k[i] for k in kb))
-        if not df.empty:
-            counts = df["class"].value_counts()
-            found = ", ".join(f"{n} {c.replace('_', ' ')}" for c, n in counts.items())
-            first = f"{found} (avg {df['confidence'].mean():.0%})"
-        else:
-            first = f"Scene classifier flags visible pollution ({p_poll:.0%})"
-        items = [
-            ("Marine debris detected", first),
-            ("Possible pollution sources", join(0)),
-            ("Risks to marine animals", join(1)),
-            ("Habitat impact", HABITAT),
-            ("Cleanup recommendations", join(2)),
-        ]
-        overall = "Visible marine debris identified. Further inspection and cleanup are recommended."
-    else:
-        conf = f"Confidence {1 - p_poll:.0%}" if p_poll is not None else ""
-        items = [
-            ("No target debris detected", conf),
-            ("Visually clear underwater scene", ""),
-            ("Marine habitat observations", "No visible waste; habitat appears undisturbed"),
-            ("Environmental protection recommendations", "Avoid littering and anchoring on coral"),
-            ("Continue regular monitoring", ""),
-        ]
-        overall = "No target pollution identified. Continue regular monitoring."
-    return items, overall
-
-
-def stretch(fn, *args, **kw):
-    """Full-width widgets that work on old and new Streamlit versions."""
-    try:
-        return fn(*args, width="stretch", **kw)
-    except Exception:
-        return fn(*args, use_container_width=True, **kw)
-
-
-# ---------- Sidebar ----------
-with st.sidebar:
-    st.header("Settings")
-    use_clip = st.checkbox("Scene classifier (Hugging Face CLIP)", value=True)
-    clip_id = st.text_input("CLIP model ID", "openai/clip-vit-base-patch32")
-    sensitivity = st.slider("Pollution threshold", 0.2, 0.9, 0.5, 0.05,
-                            help="Scene is flagged as polluted above this score")
-    st.markdown("---")
-    st.subheader("Object detector (optional)")
-    weights = st.file_uploader("Custom YOLO weights (.pt)", type=["pt"])
-    hf_repo = st.text_input("Hugging Face repo ID")
-    hf_file = st.text_input("Weights filename (e.g. best.pt)")
-    conf = st.slider("Detection confidence", 0.05, 0.95, 0.25, 0.05)
-    iou = st.slider("IoU threshold", 0.1, 0.95, 0.45, 0.05)
-
-use_detector = bool(weights) or bool(hf_repo and hf_file)
-
-# ---------- Header ----------
-st.markdown(
-    '<div class="hero"><h2>🌊 OceanTrace AI</h2>'
-    "<p>Marine Pollution Detection &amp; Intelligence</p></div>",
-    unsafe_allow_html=True,
-)
-
-files = st.file_uploader(
-    "Upload underwater images",
-    type=["jpg", "jpeg", "png", "webp", "bmp"],
-    accept_multiple_files=True,
-)
-
-if not files:
-    st.info("Upload one or more underwater images to generate pollution reports.")
-    st.stop()
-
-if not use_clip and not use_detector:
-    st.error("Turn on the scene classifier or add detector weights in the sidebar.")
-    st.stop()
-
-clip = load_clip(clip_id) if use_clip else None
-yolo = load_yolo(hf_repo, hf_file, weights.getvalue() if weights else None) if use_detector else None
-
-# ---------- Analyse ----------
-results = []
-with st.spinner("Analysing images..."):
-    for f in files:
-        img = Image.open(f).convert("RGB")
-        annotated, df = img, pd.DataFrame(columns=["class", "confidence"])
-        if yolo is not None:
-            annotated, df = run_detector(yolo, img, conf, iou)
-        p_poll = pollution_score(clip, img) if clip is not None else None
-        polluted = len(df) > 0 or (p_poll is not None and p_poll >= sensitivity)
-        items, overall = build_report(polluted, df, p_poll)
-        results.append(
-            {"name": f.name, "image": annotated, "polluted": polluted,
-             "df": df, "items": items, "overall": overall}
-        )
-
-# ---------- Summary tiles ----------
-n_pol = sum(r["polluted"] for r in results)
-n_obj = sum(len(r["df"]) for r in results)
-TILES = (
-    '<div class="grid">'
-    f'<div class="stat"><div class="l">Images analysed</div><div class="v">{len(results)}</div></div>'
-    f'<div class="stat"><div class="l">Pollution detected</div><div class="v">{n_pol}</div></div>'
-    f'<div class="stat"><div class="l">Clean scenes</div><div class="v">{len(results) - n_pol}</div></div>'
-    f'<div class="stat"><div class="l">Objects detected</div><div class="v">{n_obj}</div></div>'
-    "</div>"
-)
-st.markdown(TILES, unsafe_allow_html=True)
-
-# ---------- Report cards ----------
-text_parts = [f"OceanTrace AI Report - {datetime.now():%d %b %Y %H:%M}"]
-for i, r in enumerate(results, 1):
-    kind = "Polluted underwater image" if r["polluted"] else "Clean underwater image"
-    st.markdown(f'<div class="type">Image {i}: {kind} <small>({html.escape(r["name"])})</small></div>',
-                unsafe_allow_html=True)
-    left, right = st.columns([5, 6], gap="large")
-    with left:
-        stretch(st.image, r["image"])
-    with right:
-        badge = (
-            '<span class="badge b-pol">Pollution detected</span>'
-            if r["polluted"]
-            else '<span class="badge b-clean">No target pollution detected</span>'
-        )
-        lis = "".join(
-            f"<li><b>{html.escape(t)}</b>" + (f"<span>{html.escape(d)}</span>" if d else "") + "</li>"
-            for t, d in r["items"]
-        )
-        st.markdown(f'{badge}<div class="ro">Report output</div><ul class="rl">{lis}</ul>',
-                    unsafe_allow_html=True)
-    cls = "overall" if r["polluted"] else "overall clean"
-    st.markdown(f'<div class="{cls}"><b>Overall assessment:</b> {html.escape(r["overall"])}</div>',
-                unsafe_allow_html=True)
-    text_parts.append(
-        f"\nImage {i}: {r['name']} - {kind}\n"
-        + "\n".join(f"- {t}: {d}" if d else f"- {t}" for t, d in r["items"])
-        + f"\nOverall assessment: {r['overall']}"
+    clip_classifier = pipeline(
+        "zero-shot-image-classification",
+        model="openai/clip-vit-base-patch32"
     )
 
-stretch(st.download_button, "Download report (.txt)", "\n".join(text_parts).encode(),
-        "oceantrace_report.txt")
+    blip_captioner = pipeline(
+        "image-to-text",
+        model="Salesforce/blip-image-captioning-base"
+    )
+
+    return clip_classifier, blip_captioner
+
+
+# =====================================================
+# 4. IMAGE FEATURE EXTRACTION
+# =====================================================
+
+def calculate_image_features(image):
+
+    rgb_array = np.array(image.convert("RGB"))
+
+    gray_image = cv2.cvtColor(
+        rgb_array,
+        cv2.COLOR_RGB2GRAY
+    )
+
+    hsv_image = cv2.cvtColor(
+        rgb_array,
+        cv2.COLOR_RGB2HSV
+    )
+
+    brightness = float(np.mean(gray_image))
+
+    contrast = float(np.std(gray_image))
+
+    saturation = float(np.mean(hsv_image[:, :, 1]))
+
+    sharpness = float(
+        cv2.Laplacian(
+            gray_image,
+            cv2.CV_64F
+        ).var()
+    )
+
+    return {
+        "brightness": brightness,
+        "contrast": contrast,
+        "saturation": saturation,
+        "sharpness": sharpness
+    }
+
+
+# =====================================================
+# 5. NORMALIZATION
+# =====================================================
+
+def normalize(value, minimum, maximum):
+
+    if maximum == minimum:
+        return 0.0
+
+    score = (
+        (value - minimum)
+        / (maximum - minimum)
+    ) * 100
+
+    return max(0.0, min(100.0, score))
+
+
+# =====================================================
+# 6. VISUAL HAZE SCORE
+# =====================================================
+
+def calculate_visual_haze_score(features):
+
+    contrast = features["contrast"]
+    saturation = features["saturation"]
+    sharpness = features["sharpness"]
+    brightness = features["brightness"]
+
+    low_contrast = 100 - normalize(
+        contrast, 15, 80
+    )
+
+    low_saturation = 100 - normalize(
+        saturation, 20, 180
+    )
+
+    low_sharpness = 100 - normalize(
+        sharpness, 20, 1200
+    )
+
+    brightness_penalty = 0
+
+    if brightness < 35 or brightness > 235:
+        brightness_penalty = 15
+
+    score = (
+        low_contrast * 0.40
+        + low_saturation * 0.30
+        + low_sharpness * 0.25
+        + brightness_penalty * 0.05
+    )
+
+    return round(
+        max(0, min(100, score)),
+        2
+    )
+
+
+# =====================================================
+# 7. HUGGING FACE AI ANALYSIS
+# =====================================================
+
+def analyze_with_huggingface(
+    image,
+    clip_classifier,
+    blip_captioner
+):
+
+    candidate_labels = [
+        "a clear outdoor weather scene",
+        "an image with air pollution",
+        "a hazy or smoggy scene",
+        "a smoky outdoor scene",
+        "a foggy weather scene",
+        "a dusty outdoor scene",
+        "a rainy weather scene"
+    ]
+
+    classification_results = clip_classifier(
+        image,
+        candidate_labels=candidate_labels
+    )
+
+    classification_results = sorted(
+        classification_results,
+        key=lambda result: result["score"],
+        reverse=True
+    )
+
+    caption_results = blip_captioner(image)
+
+    if caption_results:
+        caption = caption_results[0]["generated_text"]
+    else:
+        caption = "No description generated."
+
+    top_result = classification_results[0]
+
+    top_label = top_result["label"]
+
+    top_confidence = round(
+        top_result["score"] * 100,
+        2
+    )
+
+    pollution_terms = [
+        "pollution",
+        "hazy",
+        "smoggy",
+        "smoky",
+        "dusty"
+    ]
+
+    ai_detected_haze = any(
+        term in top_label.lower()
+        for term in pollution_terms
+    )
+
+    if ai_detected_haze:
+        ai_classification = "Possible Pollution / Haze"
+    else:
+        ai_classification = "Clear or Non-Polluted Appearance"
+
+    return {
+        "results": classification_results,
+        "caption": caption,
+        "top_label": top_label,
+        "top_confidence": top_confidence,
+        "ai_classification": ai_classification
+    }
+
+
+# =====================================================
+# 8. FINAL RESULT CALCULATION
+# =====================================================
+
+def create_final_result(visual_score, ai_analysis):
+
+    pollution_labels = [
+        "air pollution",
+        "hazy",
+        "smoggy",
+        "smoky",
+        "dusty"
+    ]
+
+    ai_pollution_confidence = 0.0
+
+    for result in ai_analysis["results"]:
+
+        label = result["label"].lower()
+
+        if any(
+            term in label
+            for term in pollution_labels
+        ):
+
+            ai_pollution_confidence = max(
+                ai_pollution_confidence,
+                result["score"] * 100
+            )
+
+    combined_score = (
+        visual_score * 0.60
+        + ai_pollution_confidence * 0.40
+    )
+
+    combined_score = round(
+        max(0, min(100, combined_score)),
+        2
+    )
+
+    if combined_score >= 55:
+
+        classification = "Possible Pollution / Haze"
+
+        recommendation = (
+            "The image contains visual characteristics that may "
+            "indicate haze, smoke, dust, or reduced visibility. "
+            "Check official AQI data before making health-related decisions."
+        )
+
+    else:
+
+        classification = "Clear Image"
+
+        recommendation = (
+            "The image appears visually clear. This result does not "
+            "prove that the air is pollution-free."
+        )
+
+    return {
+        "classification": classification,
+        "combined_score": combined_score,
+        "ai_pollution_confidence": round(
+            ai_pollution_confidence, 2
+        ),
+        "recommendation": recommendation
+    }
+
+
+# =====================================================
+# 9. REPORT GENERATION
+# =====================================================
+
+def create_report(
+    filename,
+    features,
+    visual_score,
+    ai_analysis,
+    final_result
+):
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    report = f"""
+# Occaran Trace Analysis Report
+
+## Analysis Information
+
+- Date and time: {timestamp}
+- Image filename: {filename}
+- Final classification: {final_result["classification"]}
+- Combined haze score: {final_result["combined_score"]}/100
+
+## Visual Image Features
+
+| Feature | Value |
+|---|---:|
+| Brightness | {features["brightness"]:.2f} |
+| Contrast | {features["contrast"]:.2f} |
+| Saturation | {features["saturation"]:.2f} |
+| Sharpness | {features["sharpness"]:.2f} |
+| Visual haze score | {visual_score:.2f}/100 |
+
+## Hugging Face AI Analysis
+
+- Top AI label: {ai_analysis["top_label"]}
+- Top label confidence: {ai_analysis["top_confidence"]:.2f}%
+- AI pollution confidence: {final_result["ai_pollution_confidence"]:.2f}%
+- Image description: {ai_analysis["caption"]}
+
+## Interpretation
+
+{final_result["recommendation"]}
+
+## Limitations
+
+This application performs experimental visual analysis.
+It does not measure PM2.5, PM10, CO, NO2, O3 or official AQI.
+
+Fog, rain, lighting, shadows, camera quality and image
+compression may affect results.
+
+Use official air-quality monitoring stations for
+health-related decisions.
+"""
+
+    return report
+
+
+# =====================================================
+# 10. DASHBOARD HEADER
+# =====================================================
 
 st.markdown(
-    '<div class="note">AI-generated estimate. Verify findings manually before taking action.</div>',
-    unsafe_allow_html=True,
+    '<div class="main-title">🌍 Occaran Trace Dashboard</div>',
+    unsafe_allow_html=True
 )
+
+st.markdown(
+    '<div class="subtitle">AI-assisted weather image pollution and haze analysis</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown("""
+<div class="warning-box">
+<strong>Important:</strong>
+This application estimates visual haze characteristics from images.
+It is not an official AQI monitoring system.
+</div>
+""", unsafe_allow_html=True)
+
+st.write("")
+
+
+# =====================================================
+# 11. IMAGE UPLOAD
+# =====================================================
+
+uploaded_file = st.file_uploader(
+    "Upload an outdoor or weather image",
+    type=["jpg", "jpeg", "png"]
+)
+
+if uploaded_file is None:
+
+    st.info("Upload an image to start the analysis.")
+
+    st.stop()
+
+
+# =====================================================
+# 12. PROCESS IMAGE
+# =====================================================
+
+try:
+
+    image = Image.open(uploaded_file).convert("RGB")
+
+    with st.spinner("Loading Hugging Face AI models..."):
+
+        clip_classifier, blip_captioner = (
+            load_huggingface_models()
+        )
+
+    with st.spinner("Analyzing your image..."):
+
+        features = calculate_image_features(image)
+
+        visual_score = calculate_visual_haze_score(
+            features
+        )
+
+        ai_analysis = analyze_with_huggingface(
+            image,
+            clip_classifier,
+            blip_captioner
+        )
+
+        final_result = create_final_result(
+            visual_score,
+            ai_analysis
+        )
+
+except Exception as error:
+
+    st.error(f"Unable to process the image: {error}")
+
+    st.stop()
+
+
+# =====================================================
+# 13. DISPLAY IMAGE AND RESULT
+# =====================================================
+
+image_column, result_column = st.columns([1.1, 1])
+
+with image_column:
+
+    st.subheader("Uploaded Image")
+
+    st.image(
+        image,
+        caption=uploaded_file.name,
+        use_container_width=True
+    )
+
+with result_column:
+
+    st.subheader("Analysis Result")
+
+    if final_result["classification"] == "Clear Image":
+
+        st.markdown(
+            f"""
+            <div class="result-clear">
+                ✅ Clear Image<br>
+                <small>
+                Combined haze score:
+                {final_result["combined_score"]}/100
+                </small>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    else:
+
+        st.markdown(
+            f"""
+            <div class="result-pollution">
+                ⚠️ Possible Pollution / Haze<br>
+                <small>
+                Combined haze score:
+                {final_result["combined_score"]}/100
+                </small>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    st.write(final_result["recommendation"])
+
+
+st.divider()
+
+
+# =====================================================
+# 14. VISUAL IMAGE METRICS
+# =====================================================
+
+st.subheader("Visual Image Metrics")
+
+metric_1, metric_2, metric_3, metric_4 = st.columns(4)
+
+with metric_1:
+    st.metric(
+        "Brightness",
+        f"{features['brightness']:.2f}"
+    )
+
+with metric_2:
+    st.metric(
+        "Contrast",
+        f"{features['contrast']:.2f}"
+    )
+
+with metric_3:
+    st.metric(
+        "Saturation",
+        f"{features['saturation']:.2f}"
+    )
+
+with metric_4:
+    st.metric(
+        "Sharpness",
+        f"{features['sharpness']:.2f}"
+    )
+
+
+st.divider()
+
+
+# =====================================================
+# 15. SCORES AND AI DESCRIPTION
+# =====================================================
+
+score_column, caption_column = st.columns(2)
+
+with score_column:
+
+    st.subheader("Haze Scores")
+
+    st.metric(
+        "Rule-Based Visual Score",
+        f"{visual_score}/100"
+    )
+
+    st.metric(
+        "AI Pollution Confidence",
+        f"{final_result['ai_pollution_confidence']:.2f}%"
+    )
+
+    st.metric(
+        "Combined Score",
+        f"{final_result['combined_score']}/100"
+    )
+
+with caption_column:
+
+    st.subheader("AI-Generated Description")
+
+    st.info(ai_analysis["caption"])
+
+    st.write("**Top Hugging Face classification:**")
+
+    st.write(ai_analysis["top_label"])
+
+    st.write(
+        f"**Top-label confidence:** "
+        f"{ai_analysis['top_confidence']:.2f}%"
+    )
+
+
+st.divider()
+
+
+# =====================================================
+# 16. CLASSIFICATION TABLE
+# =====================================================
+
+st.subheader("Hugging Face Classification Results")
+
+classification_table = pd.DataFrame([
+    {
+        "Description": result["label"],
+        "Confidence (%)": round(
+            result["score"] * 100, 2
+        )
+    }
+    for result in ai_analysis["results"]
+])
+
+st.dataframe(
+    classification_table,
+    use_container_width=True,
+    hide_index=True
+)
+
+
+st.divider()
+
+
+# =====================================================
+# 17. DOWNLOAD REPORT
+# =====================================================
+
+report = create_report(
+    uploaded_file.name,
+    features,
+    visual_score,
+    ai_analysis,
+    final_result
+)
+
+st.subheader("Download Analysis Report")
+
+st.download_button(
+    label="📄 Download Analysis Report",
+    data=report,
+    file_name="occaran_trace_analysis_report.md",
+    mime="text/markdown"
+)
+
+
+# =====================================================
+# 18. DISCLAIMER
+# =====================================================
+
+st.markdown("""
+<div class="warning-box">
+<strong>Disclaimer:</strong>
+A visual model cannot measure actual pollutant concentrations.
+Always verify air-quality conditions using official AQI data
+and calibrated environmental sensors.
+</div>
+""", unsafe_allow_html=True)
+
+
+
 
 
 
