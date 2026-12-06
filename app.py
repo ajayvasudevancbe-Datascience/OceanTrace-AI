@@ -78,7 +78,7 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Full-width Ocean Trace header with subtle interactive colour */
+/* Full-width aqua header — black, high-contrast text and interactive colour */
 .ocean-header {
     position: relative;
     display: block;
@@ -86,13 +86,13 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     width: 100%;
     min-height: 205px;
     overflow: hidden;
-    background: linear-gradient(115deg, #063B4A 0%, #087E8B 58%, #13A89E 100%) !important;
-    border: 1px solid #0D8990 !important;
-    border-bottom: 5px solid #79DED0 !important;
+    background: linear-gradient(115deg, #DDF8F3 0%, #BDEDE5 58%, #A5E3DC 100%) !important;
+    border: 1px solid #79CFC5 !important;
+    border-bottom: 5px solid #087E8B !important;
     border-radius: 22px !important;
     padding: 34px 42px !important;
     margin: 4px 0 28px !important;
-    box-shadow: 0 9px 26px rgba(7, 59, 76, 0.16) !important;
+    box-shadow: 0 9px 26px rgba(7, 59, 76, 0.13) !important;
     text-align: left;
     transition: background .3s ease, box-shadow .3s ease, transform .3s ease, border-color .3s ease;
 }
@@ -103,29 +103,29 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     height: 230px;
     right: -58px;
     top: -105px;
-    border: 1px solid rgba(220, 255, 250, .24);
+    border: 1px solid rgba(0, 0, 0, .12);
     border-radius: 50%;
-    box-shadow: 0 0 0 22px rgba(220, 255, 250, .06), 0 0 0 48px rgba(220, 255, 250, .04);
+    box-shadow: 0 0 0 22px rgba(0, 0, 0, .035), 0 0 0 48px rgba(0, 0, 0, .025);
     pointer-events: none;
     transition: transform .35s ease, border-color .35s ease;
 }
 .ocean-header:hover {
-    background: linear-gradient(115deg, #052F43 0%, #076B7A 54%, #0B948F 100%) !important;
-    border-color: #75D8CB !important;
-    box-shadow: 0 14px 34px rgba(8, 126, 139, 0.24) !important;
+    background: linear-gradient(115deg, #C9F4EC 0%, #9DE2D8 58%, #80D5CC 100%) !important;
+    border-color: #39AFA5 !important;
+    box-shadow: 0 14px 34px rgba(8, 126, 139, 0.22) !important;
     transform: translateY(-2px);
 }
 .ocean-header:hover::after {
     transform: scale(1.08);
-    border-color: rgba(220, 255, 250, .42);
+    border-color: rgba(0, 0, 0, .22);
 }
 .ocean-header .header-kicker {
     position: relative;
     z-index: 1;
     display: inline-block;
-    color: #D9FFF5 !important;
-    background: rgba(3, 45, 57, .42);
-    border: 1px solid rgba(190, 255, 241, .45);
+    color: #064E45 !important;
+    background: rgba(255, 255, 255, .58);
+    border: 1px solid #77C9BC;
     border-radius: 999px;
     padding: 6px 12px;
     margin: 0 0 14px 1px;
@@ -136,7 +136,7 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
 .ocean-header h1 {
     position: relative;
     z-index: 1;
-    color: #FFFFFF !important;
+    color: #000000 !important;
     font-size: 40px !important;
     font-weight: 850 !important;
     letter-spacing: .5px !important;
@@ -147,17 +147,18 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
 .ocean-header h2 {
     position: relative;
     z-index: 1;
-    color: #BDF8EE !important;
+    color: #000000 !important;
     font-size: 21px !important;
-    font-weight: 700 !important;
+    font-weight: 750 !important;
     letter-spacing: 0 !important;
     margin: 0 0 8px 0 !important;
 }
 .ocean-header p {
     position: relative;
     z-index: 1;
-    color: #E7FFFA !important;
+    color: #000000 !important;
     font-size: 15px !important;
+    font-weight: 500 !important;
     line-height: 1.6 !important;
     max-width: 760px;
     margin: 0 !important;
