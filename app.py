@@ -42,9 +42,9 @@ st.markdown("""
 }
 
 .block-container {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-    max-width: 1450px;
+    padding-top: 1.2rem;
+    padding-bottom: 1.5rem;
+    max-width: 1200px;
 }
 
 h1 {
@@ -528,52 +528,6 @@ AI-Powered Water Pollution Image Analysis
 
 
 # =====================================================
-# SIDEBAR
-# =====================================================
-
-with st.sidebar:
-
-    st.markdown(
-        textwrap.dedent("""
-        <h1 style="color:#A78BFA !important;">
-            🌊 OCEAN TRACE
-        </h1>
-        <p>Environmental Intelligence Dashboard</p>
-        """),
-        unsafe_allow_html=True
-    )
-
-    st.divider()
-
-    st.markdown("### 📌 Dashboard Sections")
-
-    st.write("🖼️ Image Upload")
-
-    st.write("🤖 AI Image Analysis")
-
-    st.write("📊 Image Properties")
-
-    st.write("🌍 Environmental Interpretation")
-
-    st.write("📄 Analysis Report")
-
-    st.divider()
-
-    st.markdown("### About Ocean Trace")
-
-    st.write(
-        "Ocean Trace uses AI image models to compare "
-        "water images with different visual water categories."
-    )
-
-    st.divider()
-
-    st.caption(
-        "Built with Python | Streamlit | CLIP | BLIP | OpenCV"
-    )
-
-
-# =====================================================
 # MAIN HEADER
 # =====================================================
 
@@ -606,18 +560,6 @@ st.markdown(
     </div>
     """),
     unsafe_allow_html=True
-)
-
-
-# =====================================================
-# DASHBOARD INTRODUCTION
-# =====================================================
-
-st.markdown("## Welcome to Ocean Trace")
-
-st.write(
-    "Upload a water image to explore AI-based visual "
-    "classification, image properties and environmental interpretation."
 )
 
 
@@ -807,25 +749,6 @@ if uploaded_file is not None:
         )
 
         # ---------------------------------------------
-        # ENVIRONMENTAL INTERPRETATION
-        # ---------------------------------------------
-
-        st.divider()
-
-        st.markdown("## 🌍 Environmental Interpretation")
-
-        if top_category in [
-            "clear clean water",
-            "a clean river or lake"
-        ]:
-
-            st.success(get_interpretation(top_category))
-
-        else:
-
-            st.warning(get_interpretation(top_category))
-
-        # ---------------------------------------------
         # REPORT
         # ---------------------------------------------
 
@@ -891,72 +814,6 @@ else:
     # EMPTY DASHBOARD
     # =================================================
 
-    st.markdown(
-        textwrap.dedent("""
-        <div class="ocean-card">
-
-            <h2>🌊 Explore Ocean Trace</h2>
-
-            <p>
-                Begin by uploading a water image.
-                The application will generate an AI visual analysis.
-            </p>
-
-            <h3>Available Features</h3>
-
-            <ul>
-                <li>AI water image classification</li>
-                <li>AI image description</li>
-                <li>Image property analysis</li>
-                <li>Water category similarity comparison</li>
-                <li>Environmental interpretation</li>
-                <li>Downloadable analysis report</li>
-            </ul>
-
-        </div>
-        """),
-        unsafe_allow_html=True
-    )
-
     st.info(
-        "Upload an image to start your Ocean Trace analysis."
+        "Upload a JPG, JPEG or PNG water image above to begin AI visual analysis."
     )
-
-
-# =====================================================
-# FOOTER
-# =====================================================
-
-st.divider()
-
-st.markdown(
-    textwrap.dedent("""
-    <div style="
-        text-align:center;
-        padding:20px;
-        background:rgba(30,64,175,0.15);
-        border-radius:15px;
-        border:1px solid #4F46E5;
-    ">
-
-        <h2 style="color:#A78BFA !important;">
-            🌊 OCEAN TRACE
-        </h2>
-
-        <p>
-            AI-Powered Water Pollution Image Analysis
-        </p>
-
-        <p>
-            Python | Streamlit | CLIP | BLIP | OpenCV
-        </p>
-
-        <small>
-            Visual analysis supports environmental observation;
-            laboratory testing confirms water quality.
-        </small>
-
-    </div>
-    """),
-    unsafe_allow_html=True
-)
