@@ -8,7 +8,7 @@ The application extracts image properties, generates an AI image description, co
 
 ### 🔗 Live Application
 
-🚀 **Streamlit App:** [Open Ocean Trace](YOUR_STREAMLIT_APP_URL)
+🚀 **Streamlit App:** [Open Ocean Trace](https://oceantrace-ai-bfn4w8ezqfsdafjir6keod.streamlit.app/)
 
 > Replace `YOUR_STREAMLIT_APP_URL` with the public URL assigned to your deployed Streamlit application.
 
