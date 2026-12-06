@@ -1,243 +1,296 @@
 
 import streamlit as st
+import torch
+import cv2
 import numpy as np
 import pandas as pd
-import cv2
-import torch
 
 from PIL import Image
-from datetime import datetime
-
 from transformers import (
-    CLIPModel,
     CLIPProcessor,
+    CLIPModel,
     BlipProcessor,
     BlipForConditionalGeneration
 )
 
 
-# ============================================================
-# 1. STREAMLIT CONFIGURATION
-# ============================================================
+# =====================================================
+# PAGE CONFIGURATION
+# =====================================================
 
 st.set_page_config(
-    page_title="Occaran Trace - Water Pollution Analyzer",
-    page_icon="💧",
-    layout="wide"
+    page_title="Ocean Trace | Water Intelligence",
+    page_icon="🌊",
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-
-# ============================================================
-# 2. CUSTOM CSS
-# ============================================================
+# =====================================================
+# OCEAN TRACE THEME
+# =====================================================
 
 st.markdown("""
 <style>
 
-.title {
-    color: #087f8c;
-    font-size: 40px;
-    font-weight: bold;
+.stApp {
+    background:
+        radial-gradient(circle at top right, #312E81 0%, transparent 35%),
+        linear-gradient(135deg, #06142E, #0B2454, #241044);
+    color: #FFFFFF;
 }
 
-.subtitle {
-    color: #64748b;
-    font-size: 18px;
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1450px;
 }
 
-.clean-result {
-    background-color: #e8f8ef;
-    border-left: 6px solid #249653;
-    border-radius: 10px;
+h1 {
+    color: #C4B5FD !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    color: #93C5FD !important;
+}
+
+h3 {
+    color: #A78BFA !important;
+}
+
+p, label, span {
+    color: #E0E7FF;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #06142E,
+        #102B60,
+        #30105E
+    );
+    border-right: 1px solid #4F46E5;
+}
+
+/* Buttons */
+
+.stButton > button,
+.stDownloadButton > button {
+    background: linear-gradient(
+        90deg,
+        #075985,
+        #1D4ED8,
+        #6D28D9
+    );
+    color: white;
+    border: 1px solid #818CF8;
+    border-radius: 12px;
+    font-weight: 700;
+    padding: 10px 20px;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: linear-gradient(
+        90deg,
+        #6D28D9,
+        #2563EB
+    );
+    color: white;
+    border: 1px solid #C4B5FD;
+}
+
+/* Metrics */
+
+[data-testid="stMetric"] {
+    background: rgba(30, 64, 175, 0.25);
+    border: 1px solid #6366F1;
+    border-radius: 15px;
+    padding: 16px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #FFFFFF;
+}
+
+/* Image uploader */
+
+[data-testid="stFileUploader"] {
+    background: rgba(37, 99, 235, 0.12);
+    border: 1px dashed #A78BFA;
+    border-radius: 15px;
     padding: 18px;
-    color: #166534;
-    font-size: 22px;
-    font-weight: bold;
 }
 
-.polluted-result {
-    background-color: #fff0e6;
-    border-left: 6px solid #dc6b20;
+/* Tables */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #6366F1;
+    border-radius: 12px;
+}
+
+/* Cards */
+
+.ocean-card {
+    background: linear-gradient(
+        135deg,
+        rgba(30, 64, 175, 0.35),
+        rgba(109, 40, 217, 0.30)
+    );
+    border: 1px solid #6366F1;
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 15px;
+}
+
+/* Header */
+
+.ocean-header {
+    background: linear-gradient(
+        110deg,
+        #082F65,
+        #1D4ED8,
+        #6D28D9
+    );
+    border: 1px solid #818CF8;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 25px;
+}
+
+/* Interpretation */
+
+.ocean-status {
+    background: rgba(109, 40, 217, 0.22);
+    border-left: 5px solid #A78BFA;
+    padding: 16px;
     border-radius: 10px;
-    padding: 18px;
-    color: #9a3412;
-    font-size: 22px;
-    font-weight: bold;
+    margin-top: 12px;
 }
 
-.disclaimer {
-    background-color: #fff8df;
-    border-left: 6px solid #d49d00;
-    border-radius: 8px;
-    padding: 15px;
-    color: #684f00;
+/* Divider */
+
+hr {
+    border-color: #4F46E5;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# ============================================================
-# 3. LOAD HUGGING FACE MODELS
-# ============================================================
+# =====================================================
+# MODEL CONFIGURATION
+# =====================================================
 
-@st.cache_resource
-def load_models():
+CLIP_MODEL_NAME = "openai/clip-vit-base-patch32"
 
-    clip_processor = CLIPProcessor.from_pretrained(
-        "openai/clip-vit-base-patch32"
+BLIP_MODEL_NAME = "Salesforce/blip-image-captioning-base"
+
+
+# =====================================================
+# LOAD CLIP MODEL
+# =====================================================
+
+@st.cache_resource(show_spinner="Loading CLIP model...")
+def load_clip_model():
+
+    processor = CLIPProcessor.from_pretrained(
+        CLIP_MODEL_NAME
     )
 
-    clip_model = CLIPModel.from_pretrained(
-        "openai/clip-vit-base-patch32"
+    model = CLIPModel.from_pretrained(
+        CLIP_MODEL_NAME
     )
 
-    blip_processor = BlipProcessor.from_pretrained(
-        "Salesforce/blip-image-captioning-base"
+    model.eval()
+
+    return processor, model
+
+
+# =====================================================
+# LOAD BLIP MODEL
+# =====================================================
+
+@st.cache_resource(show_spinner="Loading BLIP model...")
+def load_blip_model():
+
+    processor = BlipProcessor.from_pretrained(
+        BLIP_MODEL_NAME
     )
 
-    blip_model = BlipForConditionalGeneration.from_pretrained(
-        "Salesforce/blip-image-captioning-base"
+    model = BlipForConditionalGeneration.from_pretrained(
+        BLIP_MODEL_NAME
     )
 
-    clip_model.to(DEVICE)
-    blip_model.to(DEVICE)
+    model.eval()
 
-    clip_model.eval()
-    blip_model.eval()
+    return processor, model
 
-    return (
-        clip_processor,
-        clip_model,
-        blip_processor,
-        blip_model
+
+# =====================================================
+# IMAGE PROPERTIES
+# =====================================================
+
+def get_image_properties(image):
+
+    image_array = np.array(
+        image.convert("RGB")
     )
 
-
-# ============================================================
-# 4. WATER IMAGE FEATURE EXTRACTION
-# ============================================================
-
-def extract_water_features(image):
-
-    rgb_image = np.array(image.convert("RGB"))
-
-    gray_image = cv2.cvtColor(
-        rgb_image,
-        cv2.COLOR_RGB2GRAY
+    image_bgr = cv2.cvtColor(
+        image_array,
+        cv2.COLOR_RGB2BGR
     )
 
-    hsv_image = cv2.cvtColor(
-        rgb_image,
-        cv2.COLOR_RGB2HSV
+    hsv = cv2.cvtColor(
+        image_bgr,
+        cv2.COLOR_BGR2HSV
     )
 
-    brightness = float(np.mean(gray_image))
-    contrast = float(np.std(gray_image))
-
-    saturation = float(
-        np.mean(hsv_image[:, :, 1])
+    gray = cv2.cvtColor(
+        image_bgr,
+        cv2.COLOR_BGR2GRAY
     )
+
+    brightness = float(np.mean(gray))
+
+    contrast = float(np.std(gray))
+
+    saturation = float(np.mean(hsv[:, :, 1]))
 
     sharpness = float(
         cv2.Laplacian(
-            gray_image,
+            gray,
             cv2.CV_64F
         ).var()
     )
 
-    average_red = float(
-        np.mean(rgb_image[:, :, 0])
-    )
-
-    average_green = float(
-        np.mean(rgb_image[:, :, 1])
-    )
-
-    average_blue = float(
-        np.mean(rgb_image[:, :, 2])
+    rgb = np.mean(
+        image_array,
+        axis=(0, 1)
     )
 
     return {
-        "brightness": brightness,
-        "contrast": contrast,
-        "saturation": saturation,
-        "sharpness": sharpness,
-        "average_red": average_red,
-        "average_green": average_green,
-        "average_blue": average_blue
+        "Brightness": round(brightness, 2),
+        "Contrast": round(contrast, 2),
+        "Saturation": round(saturation, 2),
+        "Sharpness": round(sharpness, 2),
+        "Average Red": round(float(rgb[0]), 2),
+        "Average Green": round(float(rgb[1]), 2),
+        "Average Blue": round(float(rgb[2]), 2)
     }
 
 
-# ============================================================
-# 5. NORMALIZATION
-# ============================================================
+# =====================================================
+# CLIP WATER IMAGE CLASSIFICATION
+# =====================================================
 
-def normalize(value, minimum, maximum):
+def analyze_water_image(image):
 
-    if maximum == minimum:
-        return 0.0
-
-    result = (
-        (value - minimum) /
-        (maximum - minimum)
-    ) * 100
-
-    return max(0.0, min(100.0, result))
-
-
-# ============================================================
-# 6. VISUAL POLLUTION SCORE
-# ============================================================
-
-def calculate_visual_pollution_score(features):
-
-    brightness = features["brightness"]
-    contrast = features["contrast"]
-    saturation = features["saturation"]
-    sharpness = features["sharpness"]
-
-    low_contrast_score = 100 - normalize(
-        contrast, 10, 80
-    )
-
-    unusual_color_score = normalize(
-        saturation, 40, 220
-    )
-
-    low_sharpness_score = 100 - normalize(
-        sharpness, 15, 1200
-    )
-
-    brightness_penalty = 0
-
-    if brightness < 30 or brightness > 235:
-        brightness_penalty = 10
-
-    score = (
-        low_contrast_score * 0.35
-        + unusual_color_score * 0.30
-        + low_sharpness_score * 0.30
-        + brightness_penalty * 0.05
-    )
-
-    return round(
-        max(0, min(100, score)),
-        2
-    )
-
-
-# ============================================================
-# 7. CLIP IMAGE CLASSIFICATION
-# ============================================================
-
-def classify_water_image(
-    image,
-    clip_processor,
-    clip_model
-):
+    processor, model = load_clip_model()
 
     labels = [
         "clear clean water",
@@ -246,120 +299,38 @@ def classify_water_image(
         "dirty water",
         "oily water",
         "water with plastic waste",
-        "water with algae",
         "water with garbage",
+        "water with algae",
         "cloudy water",
         "a clean river or lake"
     ]
 
-    inputs = clip_processor(
+    inputs = processor(
         text=labels,
         images=image,
         return_tensors="pt",
         padding=True
     )
 
-    inputs = {
-        key: value.to(DEVICE)
-        for key, value in inputs.items()
-    }
-
     with torch.no_grad():
 
-        outputs = clip_model(**inputs)
+        outputs = model(**inputs)
 
-        probabilities = torch.softmax(
-            outputs.logits_per_image,
+        probabilities = outputs.logits_per_image.softmax(
             dim=1
         )[0]
 
-    results = []
+    scores = probabilities.cpu().numpy()
 
-    for label, probability in zip(
-        labels,
-        probabilities
-    ):
+    results = pd.DataFrame({
+        "Category": labels,
+        "Similarity (%)": np.round(scores * 100, 2)
+    })
 
-        results.append({
-            "label": label,
-            "score": float(probability.item())
-        })
-
-    results.sort(
-        key=lambda item: item["score"],
-        reverse=True
-    )
-
-    return results
-
-
-# ============================================================
-# 8. BLIP IMAGE DESCRIPTION
-# ============================================================
-
-def generate_image_caption(
-    image,
-    blip_processor,
-    blip_model
-):
-
-    inputs = blip_processor(
-        images=image,
-        return_tensors="pt"
-    )
-
-    inputs = {
-        key: value.to(DEVICE)
-        for key, value in inputs.items()
-    }
-
-    with torch.no_grad():
-
-        generated_ids = blip_model.generate(
-            **inputs,
-            max_new_tokens=60
-        )
-
-    caption = blip_processor.decode(
-        generated_ids[0],
-        skip_special_tokens=True
-    )
-
-    return caption
-
-
-# ============================================================
-# 9. COMBINE AI ANALYSIS
-# ============================================================
-
-def analyze_water_image(
-    image,
-    clip_processor,
-    clip_model,
-    blip_processor,
-    blip_model
-):
-
-    results = classify_water_image(
-        image,
-        clip_processor,
-        clip_model
-    )
-
-    caption = generate_image_caption(
-        image,
-        blip_processor,
-        blip_model
-    )
-
-    top_result = results[0]
-
-    top_label = top_result["label"]
-
-    top_confidence = round(
-        top_result["score"] * 100,
-        2
-    )
+    results = results.sort_values(
+        by="Similarity (%)",
+        ascending=False
+    ).reset_index(drop=True)
 
     pollution_labels = [
         "polluted water",
@@ -367,467 +338,615 @@ def analyze_water_image(
         "dirty water",
         "oily water",
         "water with plastic waste",
-        "water with algae",
         "water with garbage",
+        "water with algae",
         "cloudy water"
     ]
 
-    pollution_similarity = sum(
-        result["score"]
-        for result in results
-        if result["label"] in pollution_labels
+    pollution_score = sum(
+        float(scores[labels.index(label)])
+        for label in pollution_labels
+    ) * 100
+
+    top_index = int(np.argmax(scores))
+
+    top_category = labels[top_index]
+
+    top_score = float(scores[top_index] * 100)
+
+    return (
+        results,
+        top_category,
+        top_score,
+        pollution_score
     )
 
-    pollution_similarity = round(
-        pollution_similarity * 100,
-        2
+
+# =====================================================
+# BLIP IMAGE DESCRIPTION
+# =====================================================
+
+def generate_image_description(image):
+
+    processor, model = load_blip_model()
+
+    inputs = processor(
+        images=image,
+        return_tensors="pt"
     )
 
-    return {
-        "results": results,
-        "caption": caption,
-        "top_label": top_label,
-        "top_confidence": top_confidence,
-        "ai_pollution_confidence": pollution_similarity
-    }
+    with torch.no_grad():
 
-
-# ============================================================
-# 10. FINAL CLASSIFICATION
-# ============================================================
-
-def calculate_final_result(
-    visual_score,
-    ai_pollution_confidence
-):
-
-    combined_score = (
-        visual_score * 0.55
-        + ai_pollution_confidence * 0.45
-    )
-
-    combined_score = round(
-        max(0, min(100, combined_score)),
-        2
-    )
-
-    if combined_score >= 55:
-
-        classification = "Possible Polluted Water"
-
-        recommendation = (
-            "The image shows visual characteristics that may "
-            "be associated with muddy water, algae, oil, garbage, "
-            "or reduced water clarity. Further water-quality "
-            "testing is recommended."
+        output = model.generate(
+            **inputs,
+            max_new_tokens=60
         )
 
-    else:
+    description = processor.decode(
+        output[0],
+        skip_special_tokens=True
+    )
 
-        classification = "Clean / Non-Polluted Water Appearance"
+    return description
 
-        recommendation = (
-            "The water appears visually clear in this image. "
-            "This does not prove that the water is safe to drink "
-            "or chemically pollution-free."
-        )
 
-    return {
-        "classification": classification,
-        "combined_score": combined_score,
-        "recommendation": recommendation
+# =====================================================
+# DYNAMIC IMAGE INTERPRETATION
+# =====================================================
+
+def get_interpretation(category):
+
+    interpretations = {
+
+        "clear clean water":
+            "The strongest AI visual match is clear-looking water. "
+            "Visual appearance alone cannot establish water safety.",
+
+        "a clean river or lake":
+            "The strongest AI visual match is a clean river or lake. "
+            "Laboratory testing is needed to confirm water quality.",
+
+        "polluted water":
+            "The image has a stronger visual match with a polluted-water "
+            "category. Further environmental inspection is recommended.",
+
+        "muddy water":
+            "The image has a stronger visual match with muddy water. "
+            "Natural soil and sediment may also cause this appearance.",
+
+        "dirty water":
+            "The image has a stronger visual match with dirty-looking "
+            "water. Actual contamination is not confirmed.",
+
+        "oily water":
+            "The image has a stronger visual match with oily-looking "
+            "water. Oil contamination needs physical testing.",
+
+        "water with plastic waste":
+            "The image has a stronger visual match with water containing "
+            "plastic-like waste. Inspect visible objects carefully.",
+
+        "water with garbage":
+            "The image has a stronger visual match with water containing "
+            "garbage-like material.",
+
+        "water with algae":
+            "The image has a stronger visual match with algae-like "
+            "water. Algae can also occur naturally.",
+
+        "cloudy water":
+            "The image has a stronger visual match with cloudy water. "
+            "Cloudiness can have natural or pollution-related causes."
     }
 
+    return interpretations.get(
+        category,
+        "The AI model identified a visual category. "
+        "Additional inspection is recommended."
+    )
 
-# ============================================================
-# 11. GENERATE ANALYSIS REPORT
-# ============================================================
 
-def create_report(
+# =====================================================
+# REPORT GENERATION
+# =====================================================
+
+def generate_report(
     filename,
-    features,
-    visual_score,
-    ai_analysis,
-    final_result
+    description,
+    category,
+    similarity,
+    pollution_score,
+    properties
 ):
 
-    timestamp = datetime.now().strftime(
-        "%Y-%m-%d %H:%M:%S"
-    )
+    interpretation = get_interpretation(category)
 
     report = f"""
-# 💧 Occaran Trace - Water Analysis Report
+# OCEAN TRACE
+## Water Pollution Image Analysis Report
 
-## 1. Analysis Details
+### Image Information
 
-- Date and time: {timestamp}
-- Image filename: {filename}
-- Final classification: {final_result["classification"]}
-- Combined pollution score: {final_result["combined_score"]}/100
+- Image: {filename}
+- Analysis: AI-based visual image analysis
 
-## 2. Visual Image Features
+### AI Image Description
 
-| Feature | Value |
+{description}
+
+### AI Classification
+
+- Strongest Matching Category: {category}
+- Top Category Similarity: {similarity:.2f}%
+- Combined Pollution-Category Similarity: {pollution_score:.2f}%
+
+### Environmental Interpretation
+
+{interpretation}
+
+### Image Properties
+
+| Property | Value |
 |---|---:|
-| Brightness | {features["brightness"]:.2f} |
-| Contrast | {features["contrast"]:.2f} |
-| Saturation | {features["saturation"]:.2f} |
-| Sharpness | {features["sharpness"]:.2f} |
-| Average red | {features["average_red"]:.2f} |
-| Average green | {features["average_green"]:.2f} |
-| Average blue | {features["average_blue"]:.2f} |
-| Visual pollution score | {visual_score:.2f}/100 |
+| Brightness | {properties["Brightness"]} |
+| Contrast | {properties["Contrast"]} |
+| Saturation | {properties["Saturation"]} |
+| Sharpness | {properties["Sharpness"]} |
+| Average Red | {properties["Average Red"]} |
+| Average Green | {properties["Average Green"]} |
+| Average Blue | {properties["Average Blue"]} |
 
-## 3. Hugging Face Analysis
+### Scientific Limitations
 
-- Top AI label: {ai_analysis["top_label"]}
-- Top-label similarity: {ai_analysis["top_confidence"]:.2f}%
-- AI pollution similarity: {ai_analysis["ai_pollution_confidence"]:.2f}%
-- BLIP image description: {ai_analysis["caption"]}
+This application performs visual image analysis only.
 
-## 4. Interpretation
+CLIP similarity values are relative comparisons among selected
+text categories. They are not calibrated pollution probabilities.
 
-{final_result["recommendation"]}
-
-## 5. Detailed Classification Scores
-
-| Water Image Category | Similarity (%) |
-|---|---:|
-"""
-
-    for result in ai_analysis["results"]:
-
-        report += (
-            f'| {result["label"]} | '
-            f'{result["score"] * 100:.2f} |\\n'
-        )
-
-    report += """
-
-## 6. Models Used
-
-- CLIP: openai/clip-vit-base-patch32
-- BLIP: Salesforce/blip-image-captioning-base
-- OpenCV image processing
-- Streamlit dashboard
-
-## 7. Limitations
-
-This application performs experimental visual image analysis.
-
-It cannot directly measure:
+This application cannot measure:
 
 - pH
-- Turbidity in NTU
+- Turbidity
 - Dissolved oxygen
 - Heavy metals
 - Bacteria
-- Chemical oxygen demand
-- Biological oxygen demand
+- Chemical contamination
+- COD or BOD
 - Oil concentration
-- Industrial chemicals
 
-CLIP similarity scores are not verified pollution probabilities.
+Clear-looking water is not necessarily safe to drink.
 
-For reliable water-quality assessment, laboratory testing
-and approved environmental sensors are required.
+Laboratory testing is required to confirm actual water quality.
+
+---
+Generated by Ocean Trace
+AI-Powered Water Pollution Image Analysis
 """
 
     return report
 
 
-# ============================================================
-# 12. DASHBOARD HEADER
-# ============================================================
+# =====================================================
+# SIDEBAR
+# =====================================================
+
+with st.sidebar:
+
+    st.markdown(
+        """
+        <h1 style="color:#A78BFA !important;">
+            🌊 OCEAN TRACE
+        </h1>
+        <p>Environmental Intelligence Dashboard</p>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.divider()
+
+    st.markdown("### 📌 Dashboard Sections")
+
+    st.write("🖼️ Image Upload")
+
+    st.write("🤖 AI Image Analysis")
+
+    st.write("📊 Image Properties")
+
+    st.write("🌍 Environmental Interpretation")
+
+    st.write("📄 Analysis Report")
+
+    st.divider()
+
+    st.markdown("### About Ocean Trace")
+
+    st.write(
+        "Ocean Trace uses AI image models to compare "
+        "water images with different visual water categories."
+    )
+
+    st.divider()
+
+    st.caption(
+        "Built with Python | Streamlit | CLIP | BLIP | OpenCV"
+    )
+
+
+# =====================================================
+# MAIN HEADER
+# =====================================================
 
 st.markdown(
-    '<div class="title">💧 Occaran Trace</div>',
+    """
+    <div class="ocean-header">
+
+        <h1 style="color:#FFFFFF !important;">
+            🌊 OCEAN TRACE
+        </h1>
+
+        <h2 style="color:#DBEAFE !important;">
+            AI-Powered Water Pollution Detection
+        </h2>
+
+        <p style="font-size:16px;">
+            Intelligent water image analysis and
+            environmental visual monitoring.
+        </p>
+
+    </div>
+    """,
     unsafe_allow_html=True
 )
 
-st.markdown(
-    '<div class="subtitle">'
-    'AI-Based Water Pollution Image Analysis'
-    '</div>',
-    unsafe_allow_html=True
+
+# =====================================================
+# DASHBOARD INTRODUCTION
+# =====================================================
+
+st.markdown("## Welcome to Ocean Trace")
+
+st.write(
+    "Upload a water image to explore AI-based visual "
+    "classification, image properties and environmental interpretation."
 )
 
-st.markdown("""
-<div class="disclaimer">
-<strong>Important:</strong>
-This application analyzes visible water characteristics.
-It is not an official water-quality testing system.
-</div>
-""", unsafe_allow_html=True)
 
+# =====================================================
+# IMAGE UPLOAD
+# =====================================================
 
-# ============================================================
-# 13. IMAGE UPLOAD
-# ============================================================
-
-st.subheader("Upload Water Image")
+st.markdown("## 🖼️ Upload Water Image")
 
 uploaded_file = st.file_uploader(
-    "Choose a water image",
+    "Choose a JPG, JPEG or PNG image",
     type=["jpg", "jpeg", "png"]
 )
 
-if uploaded_file is None:
 
-    st.info("Upload a water image to start the analysis.")
+# =====================================================
+# IMAGE ANALYSIS
+# =====================================================
 
-    st.stop()
+if uploaded_file is not None:
 
+    try:
 
-# ============================================================
-# 14. IMAGE PROCESSING
-# ============================================================
+        image = Image.open(
+            uploaded_file
+        ).convert("RGB")
 
-try:
+        st.divider()
 
-    image = Image.open(
-        uploaded_file
-    ).convert("RGB")
+        st.markdown("## Uploaded Image")
 
-    with st.spinner(
-        "Loading Hugging Face CLIP and BLIP models..."
-    ):
-
-        (
-            clip_processor,
-            clip_model,
-            blip_processor,
-            blip_model
-        ) = load_models()
-
-    with st.spinner("Analyzing water image..."):
-
-        features = extract_water_features(image)
-
-        visual_score = calculate_visual_pollution_score(
-            features
+        image_col, detail_col = st.columns(
+            [1.2, 1]
         )
 
-        ai_analysis = analyze_water_image(
-            image,
-            clip_processor,
-            clip_model,
-            blip_processor,
-            blip_model
+        with image_col:
+
+            st.image(
+                image,
+                caption="Water Image",
+                use_container_width=True
+            )
+
+        with detail_col:
+
+            st.markdown("### Image Details")
+
+            st.write(
+                f"**File:** {uploaded_file.name}"
+            )
+
+            st.write(
+                f"**Width:** {image.width} pixels"
+            )
+
+            st.write(
+                f"**Height:** {image.height} pixels"
+            )
+
+            st.write(
+                f"**Format:** {uploaded_file.type}"
+            )
+
+        # ---------------------------------------------
+        # IMAGE PROPERTIES
+        # ---------------------------------------------
+
+        st.divider()
+
+        st.markdown("## 📊 Image Properties")
+
+        properties = get_image_properties(image)
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Brightness",
+            properties["Brightness"]
         )
 
-        final_result = calculate_final_result(
-            visual_score,
-            ai_analysis["ai_pollution_confidence"]
+        col2.metric(
+            "Contrast",
+            properties["Contrast"]
         )
 
-except Exception as error:
+        col3.metric(
+            "Saturation",
+            properties["Saturation"]
+        )
 
-    st.error(f"Image analysis failed: {error}")
+        col4.metric(
+            "Sharpness",
+            properties["Sharpness"]
+        )
 
-    st.exception(error)
+        with st.expander("View Complete Image Properties"):
 
-    st.stop()
+            st.dataframe(
+                pd.DataFrame(
+                    list(properties.items()),
+                    columns=["Property", "Value"]
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
 
+        # ---------------------------------------------
+        # AI ANALYSIS
+        # ---------------------------------------------
 
-# ============================================================
-# 15. DISPLAY IMAGE AND RESULT
-# ============================================================
+        st.divider()
 
-image_column, result_column = st.columns([1.1, 1])
+        st.markdown("## 🤖 AI Water Image Analysis")
 
-with image_column:
+        with st.spinner(
+            "Ocean Trace AI is analysing the uploaded image..."
+        ):
 
-    st.subheader("Uploaded Water Image")
+            (
+                results,
+                top_category,
+                top_score,
+                pollution_score
+            ) = analyze_water_image(image)
 
-    st.image(
-        image,
-        caption=uploaded_file.name,
-        use_container_width=True
-    )
+            description = generate_image_description(image)
 
-with result_column:
+        st.success("AI image analysis completed.")
 
-    st.subheader("Final Analysis")
+        # ---------------------------------------------
+        # RESULTS
+        # ---------------------------------------------
 
-    if final_result["classification"].startswith("Clean"):
+        st.markdown("### AI Classification Results")
+
+        r1, r2, r3 = st.columns(3)
+
+        r1.metric(
+            "Top Matching Category",
+            top_category
+        )
+
+        r2.metric(
+            "Top Similarity",
+            f"{top_score:.2f}%"
+        )
+
+        r3.metric(
+            "Pollution Category Similarity",
+            f"{pollution_score:.2f}%"
+        )
 
         st.markdown(
             f"""
-            <div class="clean-result">
-            ✅ {final_result["classification"]}<br>
-            <small>
-            Combined Score:
-            {final_result["combined_score"]}/100
-            </small>
+            <div class="ocean-status">
+                <strong>AI Interpretation</strong><br>
+                {get_interpretation(top_category)}
             </div>
             """,
             unsafe_allow_html=True
         )
 
-    else:
+        # ---------------------------------------------
+        # IMAGE DESCRIPTION
+        # ---------------------------------------------
 
-        st.markdown(
-            f"""
-            <div class="polluted-result">
-            ⚠️ {final_result["classification"]}<br>
-            <small>
-            Combined Score:
-            {final_result["combined_score"]}/100
-            </small>
-            </div>
-            """,
-            unsafe_allow_html=True
+        st.markdown("### 📝 AI Image Description")
+
+        st.info(description)
+
+        # ---------------------------------------------
+        # CATEGORY COMPARISON
+        # ---------------------------------------------
+
+        st.markdown("### 📈 Water Category Comparison")
+
+        st.dataframe(
+            results,
+            use_container_width=True,
+            hide_index=True
         )
 
-    st.write(final_result["recommendation"])
+        st.markdown("### Category Similarity Chart")
 
-
-st.divider()
-
-
-# ============================================================
-# 16. VISUAL IMAGE METRICS
-# ============================================================
-
-st.subheader("Visual Image Metrics")
-
-col1, col2, col3, col4 = st.columns(4)
-
-with col1:
-    st.metric(
-        "Brightness",
-        f"{features['brightness']:.2f}"
-    )
-
-with col2:
-    st.metric(
-        "Contrast",
-        f"{features['contrast']:.2f}"
-    )
-
-with col3:
-    st.metric(
-        "Saturation",
-        f"{features['saturation']:.2f}"
-    )
-
-with col4:
-    st.metric(
-        "Sharpness",
-        f"{features['sharpness']:.2f}"
-    )
-
-
-st.divider()
-
-
-# ============================================================
-# 17. AI ANALYSIS
-# ============================================================
-
-st.subheader("Hugging Face AI Analysis")
-
-score_column, caption_column = st.columns(2)
-
-with score_column:
-
-    st.metric(
-        "Visual Pollution Score",
-        f"{visual_score}/100"
-    )
-
-    st.metric(
-        "CLIP Pollution Similarity",
-        f"{ai_analysis['ai_pollution_confidence']:.2f}%"
-    )
-
-    st.metric(
-        "Combined Analysis Score",
-        f"{final_result['combined_score']}/100"
-    )
-
-with caption_column:
-
-    st.write("**Top CLIP Classification:**")
-
-    st.info(ai_analysis["top_label"])
-
-    st.write("**BLIP Image Description:**")
-
-    st.info(ai_analysis["caption"])
-
-
-st.divider()
-
-
-# ============================================================
-# 18. CLASSIFICATION TABLE
-# ============================================================
-
-st.subheader("Detailed AI Classification Results")
-
-classification_table = pd.DataFrame([
-    {
-        "Water Image Category": result["label"],
-        "Similarity Score (%)": round(
-            result["score"] * 100,
-            2
+        st.bar_chart(
+            results.set_index("Category")["Similarity (%)"]
         )
-    }
-    for result in ai_analysis["results"]
-])
 
-st.dataframe(
-    classification_table,
-    use_container_width=True,
-    hide_index=True
-)
+        # ---------------------------------------------
+        # ENVIRONMENTAL INTERPRETATION
+        # ---------------------------------------------
 
+        st.divider()
+
+        st.markdown("## 🌍 Environmental Interpretation")
+
+        if top_category in [
+            "clear clean water",
+            "a clean river or lake"
+        ]:
+
+            st.success(get_interpretation(top_category))
+
+        else:
+
+            st.warning(get_interpretation(top_category))
+
+        # ---------------------------------------------
+        # REPORT
+        # ---------------------------------------------
+
+        st.divider()
+
+        st.markdown("## 📄 Water Analysis Report")
+
+        report = generate_report(
+            uploaded_file.name,
+            description,
+            top_category,
+            top_score,
+            pollution_score,
+            properties
+        )
+
+        with st.expander("Preview Full Report", expanded=True):
+
+            st.markdown(report)
+
+        st.download_button(
+            label="⬇️ Download Ocean Trace Report",
+            data=report,
+            file_name="Ocean_Trace_Analysis_Report.md",
+            mime="text/markdown"
+        )
+
+        # ---------------------------------------------
+        # LIMITATIONS
+        # ---------------------------------------------
+
+        st.divider()
+
+        st.markdown("## ⚠️ Scientific Limitations")
+
+        st.write(
+            """
+            Ocean Trace analyses visible image patterns. It does not
+            directly measure water contamination.
+
+            - CLIP similarity is not a verified pollution probability.
+            - Natural sediment can make water look muddy.
+            - Natural algae can change water colour.
+            - Clear-looking water can still contain contaminants.
+            - Laboratory testing is needed for actual water quality.
+            """
+        )
+
+    except Exception as error:
+
+        st.error(
+            f"Image analysis failed: {error}"
+        )
+
+        st.info(
+            "Check model dependencies and try uploading another image."
+        )
+
+
+else:
+
+    # =================================================
+    # EMPTY DASHBOARD
+    # =================================================
+
+    st.markdown(
+        """
+        <div class="ocean-card">
+
+            <h2>🌊 Explore Ocean Trace</h2>
+
+            <p>
+                Begin by uploading a water image.
+                The application will generate an AI visual analysis.
+            </p>
+
+            <h3>Available Features</h3>
+
+            <ul>
+                <li>AI water image classification</li>
+                <li>AI image description</li>
+                <li>Image property analysis</li>
+                <li>Water category similarity comparison</li>
+                <li>Environmental interpretation</li>
+                <li>Downloadable analysis report</li>
+            </ul>
+
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.info(
+        "Upload an image to start your Ocean Trace analysis."
+    )
+
+
+# =====================================================
+# FOOTER
+# =====================================================
 
 st.divider()
 
+st.markdown(
+    """
+    <div style="
+        text-align:center;
+        padding:20px;
+        background:rgba(30,64,175,0.15);
+        border-radius:15px;
+        border:1px solid #4F46E5;
+    ">
 
-# ============================================================
-# 19. DOWNLOAD REPORT
-# ============================================================
+        <h2 style="color:#A78BFA !important;">
+            🌊 OCEAN TRACE
+        </h2>
 
-st.subheader("Download Water Analysis Report")
+        <p>
+            AI-Powered Water Pollution Image Analysis
+        </p>
 
-report = create_report(
-    uploaded_file.name,
-    features,
-    visual_score,
-    ai_analysis,
-    final_result
+        <p>
+            Python | Streamlit | CLIP | BLIP | OpenCV
+        </p>
+
+        <small>
+            Visual analysis supports environmental observation;
+            laboratory testing confirms water quality.
+        </small>
+
+    </div>
+    """,
+    unsafe_allow_html=True
 )
-
-st.download_button(
-    label="📄 Download Analysis Report",
-    data=report,
-    file_name="occaran_trace_water_report.md",
-    mime="text/markdown"
-)
-
-
-# ============================================================
-# 20. DISCLAIMER
-# ============================================================
-
-st.markdown("""
-<div class="disclaimer">
-<strong>Scientific Limitation:</strong>
-Clear-looking water may still contain harmful chemicals or
-microorganisms. Visual image analysis cannot confirm water safety.
-Laboratory testing is required for reliable water-quality assessment.
-</div>
-""", unsafe_allow_html=True)
-
-
-
-
-
-           
-
-
- 
