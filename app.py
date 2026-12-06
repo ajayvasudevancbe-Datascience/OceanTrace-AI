@@ -539,7 +539,7 @@ with st.sidebar:
             🌊 OCEAN TRACE
         </h1>
         <p>Environmental Intelligence Dashboard</p>
-        """,
+        """),
         unsafe_allow_html=True
     )
 
@@ -595,7 +595,7 @@ st.markdown(
         </p>
 
     </div>
-    """,
+    """),
     unsafe_allow_html=True
 )
 
@@ -767,7 +767,7 @@ if uploaded_file is not None:
                 <strong>AI Interpretation</strong><br>
                 {get_interpretation(top_category)}
             </div>
-            """,
+            """),
             unsafe_allow_html=True
         )
 
@@ -905,7 +905,7 @@ else:
             </ul>
 
         </div>
-        """,
+        """),
         unsafe_allow_html=True
     )
 
@@ -948,6 +948,6 @@ st.markdown(
         </small>
 
     </div>
-    """,
+    """),
     unsafe_allow_html=True
 )
