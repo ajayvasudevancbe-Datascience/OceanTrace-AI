@@ -86,16 +86,18 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     isolation: isolate;
     display: block;
     box-sizing: border-box;
-    width: 100%;
+    width: calc(100% - 8px);
     min-height: 205px;
     overflow: hidden;
     background: linear-gradient(135deg, #E4F3F6 0%, #D9EEF2 52%, #CBE8EC 100%) !important;
-    border: 1px solid #58AEB6 !important;
+    border: 2px solid #58AEB6 !important;
     border-left: 7px solid #087E8B !important;
     border-bottom: 4px solid #087E8B !important;
     border-radius: 16px !important;
+    outline: 1px solid rgba(8, 126, 139, .22);
+    outline-offset: 3px;
     padding: 38px 44px !important;
-    margin: 4px 0 28px !important;
+    margin: 8px 4px 34px !important;
     box-shadow: 0 6px 18px rgba(7, 59, 76, .09) !important;
     text-align: left;
     transition: background .28s ease, box-shadow .28s ease, transform .28s ease, border-color .28s ease;
@@ -118,7 +120,7 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     background: linear-gradient(135deg, #D7F0F2 0%, #C9E9ED 52%, #B8E1E6 100%) !important;
     border-color: #087E8B !important;
     box-shadow: 0 12px 27px rgba(8, 126, 139, .18) !important;
-    transform: translateY(-3px);
+    transform: none;
 }
 .ocean-header:hover::after {
     transform: scale(1.1) rotate(8deg);
