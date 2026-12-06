@@ -53,7 +53,7 @@ st.markdown("""
     width: 100% !important;
     max-width: none !important;
     box-sizing: border-box;
-    padding-top: 1.4rem;
+    padding-top: 2.5rem; /* shift header and all page content slightly downward */
     padding-bottom: 2.5rem;
     padding-left: 2.5rem;
     padding-right: 2.5rem;
