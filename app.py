@@ -577,82 +577,36 @@ with st.sidebar:
 # MAIN HEADER
 # =====================================================
 
-st.markdown("""
-<div class="ocean-header">
-    <div style="text-align:center;">
-
-        <p style="
-            color:#7DD3FC;
-            font-size:14px;
-            font-weight:700;
-            letter-spacing:4px;
-            margin-bottom:12px;">
-            ENVIRONMENTAL INTELLIGENCE PLATFORM
-        </p>
-
+st.markdown(
+    textwrap.dedent("""
+    <div class="ocean-header" style="text-align:center;">
         <h1 style="
             color:#FFFFFF !important;
-            font-size:48px;
+            font-size:42px;
             font-weight:900;
-            letter-spacing:3px;
-            margin-bottom:10px;">
+            letter-spacing:2px;
+            margin:0 0 10px 0;">
             🌊 OCEAN TRACE
         </h1>
-
         <h2 style="
-            color:#BFDBFE !important;
-            font-size:25px;
+            color:#DBEAFE !important;
+            font-size:23px;
             font-weight:600;
-            margin-bottom:18px;">
-            AI-Powered Water Quality Visual Analysis
+            margin:0 0 12px 0;">
+            AI-Powered Water Pollution Detection
         </h2>
-
         <p style="
             color:#E0F2FE;
             font-size:16px;
-            line-height:1.8;
-            max-width:750px;
-            margin:auto;">
-            Discover water conditions through artificial intelligence.
-            Upload an image to explore visual classification,
-            image insights and environmental interpretation.
+            line-height:1.6;
+            max-width:720px;
+            margin:0 auto;">
+            Intelligent water image analysis and environmental visual monitoring.
         </p>
-
-        <div style="
-            margin-top:25px;
-            display:flex;
-            justify-content:center;
-            gap:12px;
-            flex-wrap:wrap;">
-
-            <span style="
-                background:#0C4A6E;
-                color:#BAE6FD;
-                padding:9px 18px;
-                border-radius:25px;">
-                🤖 AI Analysis
-            </span>
-
-            <span style="
-                background:#1E3A8A;
-                color:#DBEAFE;
-                padding:9px 18px;
-                border-radius:25px;">
-                📊 Image Insights
-            </span>
-
-            <span style="
-                background:#4C1D95;
-                color:#E9D5FF;
-                padding:9px 18px;
-                border-radius:25px;">
-                🌍 Environment
-            </span>
-
-        </div>
     </div>
-</div>
-""", unsafe_allow_html=True)
+    """),
+    unsafe_allow_html=True
+)
 
 
 # =====================================================
