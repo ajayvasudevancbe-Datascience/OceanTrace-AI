@@ -165,6 +165,83 @@ hr {
 [data-testid="stImage"] img {
     border-radius: 12px;
 }
+
+/* High-contrast text for every Streamlit component */
+body, .stApp, [data-testid="stAppViewContainer"] {
+    color: #F8FAFC !important;
+}
+
+.stMarkdown, .stMarkdown p, .stMarkdown li,
+.stMarkdown span, .stMarkdown strong,
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,
+[data-testid="stText"], [data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p, label,
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] small,
+[data-testid="stFileUploader"] span,
+[data-testid="stFileUploader"] p {
+    color: #F8FAFC !important;
+}
+
+/* Clear headings */
+h1, h2, h3, h4, h5, h6,
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
+    color: #FFFFFF !important;
+    text-shadow: none !important;
+}
+
+/* Make uploaded-file name, helper text and browse control readable */
+[data-testid="stFileUploader"] {
+    background: #12365B !important;
+    border: 1px solid #8CCBFF !important;
+}
+[data-testid="stFileUploader"] button {
+    background: #EAF4FF !important;
+    color: #12304A !important;
+    border: 1px solid #B7D9F5 !important;
+    font-weight: 700 !important;
+}
+[data-testid="stFileUploader"] button * {
+    color: #12304A !important;
+}
+
+/* Readable alerts, captions and expanders */
+[data-testid="stAlert"], [data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary span {
+    color: #FFFFFF !important;
+}
+[data-testid="stCaptionContainer"] {
+    color: #DCEBFA !important;
+}
+
+/* Strong contrast for metric labels and values */
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {
+    color: #EAF4FF !important;
+}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
+    color: #FFFFFF !important;
+}
+
+/* Ensure table text is not muted */
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    color: #FFFFFF !important;
+}
+
+/* Keep normal content readable inside report preview */
+[data-testid="stExpander"] p,
+[data-testid="stExpander"] li,
+[data-testid="stExpander"] strong {
+    color: #F8FAFC !important;
+}
+
+/* Placeholder and secondary text */
+::placeholder {
+    color: #526579 !important;
+    opacity: 1 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
