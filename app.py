@@ -78,38 +78,64 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Simple, clean Ocean Trace header */
+/* Polished Ocean Trace header */
 .ocean-header {
-    background: #FFFFFF !important;
-    border: 1px solid #D5E4E8 !important;
-    border-top: 4px solid #087E8B !important;
-    border-radius: 14px !important;
-    padding: 26px 22px !important;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(115deg, #FFFFFF 0%, #F0FAFA 58%, #E2F5F3 100%) !important;
+    border: 1px solid #C8E2E1 !important;
+    border-left: 6px solid #0D9488 !important;
+    border-radius: 20px !important;
+    padding: 30px 34px !important;
     margin: 4px 0 26px !important;
-    box-shadow: 0 4px 14px rgba(7, 59, 76, 0.06) !important;
-    text-align: center;
+    box-shadow: 0 8px 24px rgba(7, 59, 76, 0.09) !important;
+    text-align: left;
+    transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
+}
+.ocean-header:hover {
+    border-color: #78C9C1 !important;
+    box-shadow: 0 12px 30px rgba(8, 126, 139, 0.16) !important;
+    transform: translateY(-2px);
+}
+.ocean-header .header-kicker {
+    display: inline-block;
+    color: #087E75 !important;
+    background: #DDF5EF;
+    border: 1px solid #B8E6DA;
+    border-radius: 999px;
+    padding: 5px 11px;
+    margin: 0 0 12px 2px;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1.35px;
 }
 .ocean-header h1 {
     color: #073B4C !important;
-    font-size: 36px !important;
-    font-weight: 800 !important;
-    letter-spacing: 1.2px !important;
-    line-height: 1.2 !important;
-    margin: 0 0 9px 0 !important;
+    font-size: 37px !important;
+    font-weight: 850 !important;
+    letter-spacing: .4px !important;
+    line-height: 1.15 !important;
+    margin: 0 0 8px 0 !important;
     text-shadow: none !important;
 }
 .ocean-header h2 {
     color: #087E8B !important;
-    font-size: 21px !important;
-    font-weight: 650 !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
     letter-spacing: 0 !important;
-    margin: 0 0 8px 0 !important;
+    margin: 0 0 7px 0 !important;
 }
 .ocean-header p {
     color: #496477 !important;
     font-size: 15px !important;
     line-height: 1.55 !important;
-    margin: 0 auto !important;
+    max-width: 760px;
+    margin: 0 !important;
+}
+@media (max-width: 640px) {
+    .ocean-header { padding: 23px 20px !important; border-radius: 16px !important; }
+    .ocean-header h1 { font-size: 29px !important; }
+    .ocean-header h2 { font-size: 17px !important; }
 }
 
 /* Upload area */
@@ -560,30 +586,11 @@ AI-Powered Water Pollution Image Analysis
 
 st.markdown(
     textwrap.dedent("""
-    <div class="ocean-header" style="text-align:center;">
-        <h1 style="
-            color:#FFFFFF !important;
-            font-size:42px;
-            font-weight:900;
-            letter-spacing:2px;
-            margin:0 0 10px 0;">
-            🌊 OCEAN TRACE
-        </h1>
-        <h2 style="
-            color:#CFFAFE !important;
-            font-size:23px;
-            font-weight:600;
-            margin:0 0 12px 0;">
-            AI-Powered Water Pollution Detection
-        </h2>
-        <p style="
-            color:#E6FFFB;
-            font-size:16px;
-            line-height:1.6;
-            max-width:720px;
-            margin:0 auto;">
-            Intelligent water image analysis and environmental visual monitoring.
-        </p>
+    <div class="ocean-header">
+        <div class="header-kicker">WATER INTELLIGENCE PLATFORM</div>
+        <h1>🌊 OCEAN TRACE</h1>
+        <h2>AI-Powered Water Pollution Detection</h2>
+        <p>Analyze water images and explore visual indicators of possible pollution.</p>
     </div>
     """),
     unsafe_allow_html=True
