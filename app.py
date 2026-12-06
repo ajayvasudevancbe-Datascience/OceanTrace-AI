@@ -80,52 +80,48 @@ h1, h2, h3, h4, h5, h6,
 h2 { font-size: 27px !important; margin-top: 1.2rem !important; }
 h3 { font-size: 21px !important; margin-top: 1rem !important; }
 
-/* Interactive framed header — coordinated with upload panel colours */
+/* Full, unclipped rectangular Ocean Trace header */
 .ocean-header {
     position: relative;
     isolation: isolate;
     display: block;
     box-sizing: border-box;
-    width: calc(100% - 8px);
-    min-height: 205px;
-    overflow: hidden;
-    background: linear-gradient(135deg, #E4F3F6 0%, #D9EEF2 52%, #CBE8EC 100%) !important;
+    width: 100%;
+    min-height: 190px;
+    overflow: visible;
+    background: linear-gradient(120deg, #E4F3F6 0%, #D9EEF2 55%, #CBE8EC 100%) !important;
     border: 2px solid #58AEB6 !important;
     border-left: 7px solid #087E8B !important;
     border-bottom: 4px solid #087E8B !important;
-    border-radius: 16px !important;
-    outline: 1px solid rgba(8, 126, 139, .22);
-    outline-offset: 3px;
-    padding: 38px 44px !important;
-    margin: 8px 4px 34px !important;
-    box-shadow: 0 6px 18px rgba(7, 59, 76, .09) !important;
+    border-radius: 14px !important;
+    outline: 1px solid rgba(8,126,139,.28);
+    outline-offset: 4px;
+    padding: 34px 40px !important;
+    margin: 12px 5px 36px !important;
+    box-shadow: 0 5px 18px rgba(7,59,76,.10) !important;
     text-align: left;
-    transition: background .28s ease, box-shadow .28s ease, transform .28s ease, border-color .28s ease;
+    transition: background .3s ease, box-shadow .3s ease, border-color .3s ease;
 }
 .ocean-header::after {
     content: "";
     position: absolute;
     z-index: -1;
-    width: 220px;
-    height: 220px;
-    right: -65px;
-    top: -112px;
-    border: 1px solid rgba(8, 126, 139, .17);
+    width: 190px;
+    height: 190px;
+    right: 12px;
+    top: 8px;
+    border: 1px solid rgba(8,126,139,.16);
     border-radius: 50%;
-    box-shadow: 0 0 0 20px rgba(8, 126, 139, .045), 0 0 0 44px rgba(8, 126, 139, .03);
+    box-shadow: 0 0 0 18px rgba(8,126,139,.04), 0 0 0 40px rgba(8,126,139,.025);
     pointer-events: none;
-    transition: transform .35s ease, border-color .35s ease;
+    transition: transform .3s ease;
 }
 .ocean-header:hover {
-    background: linear-gradient(135deg, #D7F0F2 0%, #C9E9ED 52%, #B8E1E6 100%) !important;
+    background: linear-gradient(120deg, #D7F0F2 0%, #C9E9ED 55%, #B8E1E6 100%) !important;
     border-color: #087E8B !important;
-    box-shadow: 0 12px 27px rgba(8, 126, 139, .18) !important;
-    transform: none;
+    box-shadow: 0 10px 26px rgba(8,126,139,.18) !important;
 }
-.ocean-header:hover::after {
-    transform: scale(1.1) rotate(8deg);
-    border-color: rgba(8, 126, 139, .3);
-}
+.ocean-header:hover::after { transform: scale(1.08); }
 .ocean-header .header-kicker {
     position: relative;
     z-index: 1;
@@ -135,51 +131,42 @@ h3 { font-size: 21px !important; margin-top: 1rem !important; }
     border: 1px solid #80BFC5 !important;
     border-radius: 999px;
     padding: 6px 12px;
-    margin: 0 0 14px 1px;
+    margin: 0 0 12px 1px;
     font-size: 11px !important;
     font-weight: 800 !important;
-    letter-spacing: 1.3px;
+    letter-spacing: 1.2px;
 }
 .ocean-header h1 {
     position: relative;
     z-index: 1;
     color: #000000 !important;
-    font-size: 40px !important;
+    font-size: 38px !important;
     font-weight: 850 !important;
-    letter-spacing: .5px !important;
     line-height: 1.15 !important;
-    margin: 0 0 9px 0 !important;
-    text-shadow: none !important;
+    margin: 0 0 8px 0 !important;
 }
 .ocean-header h2 {
     position: relative;
     z-index: 1;
     color: #000000 !important;
-    font-size: 21px !important;
+    font-size: 20px !important;
     font-weight: 750 !important;
-    letter-spacing: 0 !important;
-    margin: 0 0 8px 0 !important;
+    margin: 0 0 7px 0 !important;
 }
 .ocean-header p {
     position: relative;
     z-index: 1;
     color: #000000 !important;
     font-size: 15px !important;
-    font-weight: 500 !important;
-    line-height: 1.6 !important;
-    max-width: 760px;
+    line-height: 1.55 !important;
     margin: 0 !important;
 }
 @media (max-width: 640px) {
-    .ocean-header {
-        min-height: 0;
-        padding: 25px 21px !important;
-        border-radius: 12px !important;
-    }
-    .ocean-header h1 { font-size: 30px !important; }
+    .ocean-header { min-height: 0; padding: 24px 20px !important; margin: 10px 3px 30px !important; }
+    .ocean-header h1 { font-size: 29px !important; }
     .ocean-header h2 { font-size: 17px !important; }
     .ocean-header p { font-size: 14px !important; }
-    .ocean-header::after { right: -135px; }
+    .ocean-header::after { right: 0; top: 0; width: 130px; height: 130px; }
 }
 /* Upload area */
 [data-testid="stFileUploader"] {
